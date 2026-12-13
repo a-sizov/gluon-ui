@@ -17,6 +17,9 @@ export default {
       html`<gl-compressor
         .theme=${theme}
         .screen=${context.parameters.entry}
+        @learn-finish=${(e) => {
+          e.detail.makeup = 6.3
+        }}
         @theme-change=${(e) => setGlobals(e.detail)}
       ></gl-compressor>`,
     )

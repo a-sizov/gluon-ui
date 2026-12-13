@@ -61,6 +61,7 @@ export class GlButton extends LitElement {
   static properties = {
     label: {},
     icon: {},
+    progress: { attribute: false },
     compact: { type: Boolean },
     active: { type: Boolean },
     disabled: { type: Boolean },
@@ -69,6 +70,7 @@ export class GlButton extends LitElement {
   label = ''
   hint = ''
   icon = ''
+  progress?: { started: number; duration: number }
   compact = false
   disabled = false
   active = false
@@ -91,6 +93,42 @@ export class GlButton extends LitElement {
       .compact:not(.icon) {
         box-shadow: inset 0 0 0 1px var(--gl-auxiliary);
       }
+      button[aria-busy='true'] {
+        position: relative;
+        color: var(--gl-primary);
+        background: color-mix(in srgb, var(--gl-accent) 17%, var(--gl-background));
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gl-accent) 50%, transparent);
+      }
+      .progress {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        fill: none;
+        stroke: var(--gl-accent);
+        stroke-width: 2;
+        stroke-dasharray: 100;
+        animation: measure linear both;
+      }
+      .progress rect {
+        width: calc(100% - 2px);
+        height: calc(100% - 2px);
+        rx: max(0px, var(--gl-radius-control) - 1px);
+      }
+      @keyframes measure {
+        from {
+          stroke-dashoffset: 100;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .progress {
+          animation-timing-function: steps(10);
+        }
+      }
       button.selected,
       button:active:not(:disabled) {
         background: var(--gl-accent);
@@ -98,14 +136,33 @@ export class GlButton extends LitElement {
       }
     `,
   ]
+  private progressDelay = 0
+  protected willUpdate(changed: Map<PropertyKey, unknown>) {
+    // When the user opens Map, resume the same measurement in the new button.
+    if (changed.has('progress') && this.progress)
+      this.progressDelay = Math.min(0, this.progress.started - performance.now())
+  }
   render() {
+    const progress = this.disabled ? undefined : this.progress
     return html`<button
       type="button"
+      aria-busy=${progress ? 'true' : nothing}
       class="${this.compact ? 'compact' : ''} ${this.label ? '' : 'icon'} ${this.active ? 'selected' : ''}"
       aria-label=${this.hint || this.label || this.icon}
-      title=${this.hint || nothing}
+      title=${progress ? 'Measuring loudness · Click to cancel' : this.hint || nothing}
       ?disabled=${this.disabled}
     >
+      ${
+        progress
+          ? html`<svg
+              class="progress"
+              aria-hidden="true"
+              style="animation-duration: ${progress.duration}ms; animation-delay: ${this.progressDelay}ms"
+            >
+              <rect x="1" y="1" pathLength="100" />
+            </svg>`
+          : nothing
+      }
       ${this.icon ? html`<gl-icon .name=${this.icon}></gl-icon>` : nothing}${this.label}
     </button>`
   }

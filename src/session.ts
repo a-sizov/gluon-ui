@@ -5,6 +5,9 @@ export const filters = ['LP', 'HP', 'BP']
 export const scales = ['0.75x', '1x', '1.25x', '1.5x', '2x']
 export const screens = ['compressor', 'presets', 'oversampling', 'map', 'settings'] as const
 export type Screen = (typeof screens)[number]
+// Separate detent after 40.0 dB. Never displayed as a numeric gain.
+export const FULL_RANGE = 40.1
+export const LEARN_DURATION_MS = 10_000
 export const initial = {
   ext: true,
   filter: 'LP',
@@ -14,10 +17,9 @@ export const initial = {
   attack: 0.3,
   ratio: 8,
   release: 0.6,
-  range: 0,
+  range: FULL_RANGE,
   threshold: -20,
   makeup: 3.2,
-  learn: false,
   meter: 40,
   clip: true,
   type: 'Hard',
@@ -39,7 +41,7 @@ export const steps = {
   limiterLookahead: [1, 2, 5],
 }
 export const limits = {
-  range: [0, 40, 0.1],
+  range: [0, FULL_RANGE, 0.1],
   threshold: [-40, 0, 0.1],
   makeup: [0, 24, 0.1],
   mix: [0, 100, 1],
@@ -102,7 +104,7 @@ export function format(p: Params, key: Column) {
     case 'ratio':
       return p.ratio + ':1'
     case 'range':
-      return !p.range ? 'Full' : p.range.toFixed(1)
+      return p.range === FULL_RANGE ? 'Full' : p.range.toFixed(1)
     case 'freq':
       if (!p.freq) return 'Off'
       break
@@ -178,9 +180,9 @@ export class Session {
     if (index === 0) this.apply(change, undefined, gesture)
     else this.others[index - 1] = { ...this.others[index - 1], ...change }
   }
-  adjust(key: Column, direction: number, index?: number) {
+  adjust(key: Column, direction: number, index?: number, locked?: ReadonlyMap<number, unknown>) {
     this.rows.forEach((row, i) => {
-      if (row.bypassed && key !== 'bypassed') return
+      if (locked?.has(i) || (row.bypassed && key !== 'bypassed')) return
       if (index === undefined || i === index) {
         const change = increment(row, key, direction)
         if (index === undefined && key === 'ext') change.ext = direction > 0

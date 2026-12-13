@@ -73,7 +73,8 @@ export class GlMapValue extends LitElement {
   }
   private edit() {
     if (this.disabled) return
-    this.interaction.edit(this.label, String(this.value), (text) => {
+    const alias = Object.keys(this.aliases ?? {}).find((key) => this.aliases?.[key] === this.value)
+    this.interaction.edit(this.label, alias ? this.readout : String(this.value), (text) => {
       const v = parseNumber(text, this.values, this.aliases)
       if (v !== null) this.change(v)
     })

@@ -15,5 +15,11 @@
     }
   </style>
   <gl-compressor></gl-compressor>
+  <script>
+    // Demo only. A plugin host would supply the measured MakeUp in dB.
+    document.querySelector('gl-compressor').addEventListener('learn-finish', (event) => {
+      event.detail.makeup = 6.3
+    })
+  </script>
   <script type="module" src="../dist/gluon-ui.js"></script>
 </html>

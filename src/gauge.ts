@@ -1,4 +1,5 @@
 import { LitElement, html, css, svg } from 'lit'
+import { FULL_RANGE } from './session'
 import { clamp } from './geometry'
 
 export class GlGauge extends LitElement {
@@ -9,7 +10,7 @@ export class GlGauge extends LitElement {
   }
   reduction = 0
   range = 40
-  compressionRange = 0
+  compressionRange = FULL_RANGE
   static styles = css`
     :host {
       display: inline-block;
@@ -64,7 +65,7 @@ export class GlGauge extends LitElement {
       aria-label="Gain reduction ${this.reduction} dB"
     >
       ${
-        this.compressionRange > 0 && this.compressionRange < this.range
+        this.compressionRange >= 0 && this.compressionRange < this.range
           ? svg`<path
         d="M${xy(this.compressionRange / this.range, 66)} A66 66 0 0 1 ${xy(1, 66)}"
         stroke="var(--gl-auxiliary)"

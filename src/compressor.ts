@@ -1,5 +1,7 @@
 import { LitElement, html, nothing, type PropertyValues } from 'lit'
 import {
+  FULL_RANGE,
+  LEARN_DURATION_MS,
   Session,
   columns,
   factory,
@@ -13,13 +15,19 @@ import {
   type Params,
   type Screen,
 } from './session'
+import { snap } from './numeric'
 import { drivePath } from './geometry'
 import { panelStyles } from './panel-styles'
 
 type ValueEvent = CustomEvent<{ value: string }>
 const names = ['CURRENT', '2-Addictive Drums 2', '3-Addictive Drums 2', '4-Addictive Drums 2']
 const fields = Object.keys(columns) as Column[]
-const storeKey = 'gluon.userPresets.v1'
+const storeKey = 'gluon.userPresets.v2'
+
+// Older user presets encoded Full as zero and persisted the Learn toggle.
+function migratePreset({ learn, ...params }: Params & { learn?: boolean }): Params {
+  return { ...params, range: params.range === 0 ? FULL_RANGE : params.range }
+}
 
 export class GlCompressor extends LitElement {
   static styles = panelStyles
@@ -27,6 +35,7 @@ export class GlCompressor extends LitElement {
     screen: { reflect: true },
     theme: { attribute: 'data-gluon', reflect: true },
     scale: { type: Number },
+    gainReduction: { type: Number },
     online: {},
     offline: {},
     automatic: { type: Boolean },
@@ -36,11 +45,14 @@ export class GlCompressor extends LitElement {
   }
   screen: Screen = 'compressor'
   theme = 'classic-dark'
+  gainReduction = 0
   scale = 1
   online = '4x'
   offline = '8x'
   automatic = false
   session = new Session()
+  // Measurements are transient. Presets and undo snapshots only store the final gain.
+  private measurements = new Map<number, { started: number; duration: number; timer: number }>()
   private saving = false
   private status = ''
   private fit = 1
@@ -63,9 +75,7 @@ export class GlCompressor extends LitElement {
   }
   private get reduction() {
     const p = this.params
-    return p.bypassed || !p.compression
-      ? 0
-      : Math.min(p.range || 40, Math.max(0, -20 - p.threshold) * (1 - 1 / p.ratio))
+    return p.bypassed || !p.compression ? 0 : Math.max(0, this.gainReduction)
   }
 
   connectedCallback() {
@@ -76,6 +86,7 @@ export class GlCompressor extends LitElement {
   }
   disconnectedCallback() {
     super.disconnectedCallback()
+    for (const index of this.measurements.keys()) this.cancelLearn(index)
     this.observer.disconnect()
     document.removeEventListener('keydown', this.escape)
     document.removeEventListener('pointerdown', this.outside, true)
@@ -86,6 +97,15 @@ export class GlCompressor extends LitElement {
       if (data) {
         this.session.presets = new Map(data.presets)
         this.session.defaults = data.defaults
+        this.requestUpdate()
+      } else {
+        const old = JSON.parse(localStorage.getItem('gluon.userPresets.v1') ?? 'null')
+        if (!old) return
+        this.session.presets = new Map(
+          old.presets.map(([name, params]: [string, Params]) => [name, migratePreset(params)]),
+        )
+        this.session.defaults = migratePreset(old.defaults)
+        this.persist()
         this.requestUpdate()
       }
     } catch {
@@ -155,6 +175,10 @@ export class GlCompressor extends LitElement {
     )
   }
   private refresh() {
+    for (const index of this.measurements.keys()) {
+      const row = this.session.rows[index]
+      if (row.bypassed || !row.compression) this.cancelLearn(index)
+    }
     this.requestUpdate()
     this.dispatchEvent(
       new CustomEvent('parameters-change', {
@@ -220,6 +244,7 @@ export class GlCompressor extends LitElement {
         ? this.session.defaults
         : (this.session.presets.get(name) ?? factory[name])
     if (!params) return
+    this.cancelLearn(0)
     this.session.apply(params, name)
     this.go(this.mapVisible ? 'map' : 'compressor')
     this.refresh()
@@ -242,6 +267,7 @@ export class GlCompressor extends LitElement {
         .options=${['A', 'B']}
         .value=${s.active}
         @change=${(e: ValueEvent) => {
+          this.cancelLearn(0)
           s.active = e.detail.value as 'A' | 'B'
           this.refresh()
         }}
@@ -252,6 +278,7 @@ export class GlCompressor extends LitElement {
           hint="Undo"
           .disabled=${!s.bank.previous.length}
           @click=${() => {
+            this.cancelLearn(0)
             s.history(true)
             this.refresh()
           }}
@@ -261,6 +288,7 @@ export class GlCompressor extends LitElement {
           hint="Redo"
           .disabled=${!s.bank.next.length}
           @click=${() => {
+            this.cancelLearn(0)
             s.history(false)
             this.refresh()
           }}
@@ -277,7 +305,11 @@ export class GlCompressor extends LitElement {
           icon="paste"
           hint="Paste"
           .disabled=${!s.copied}
-          @click=${() => s.copied && this.patch(s.copied)}
+          @click=${() => {
+            if (!s.copied) return
+            this.cancelLearn(0)
+            this.patch(s.copied)
+          }}
         ></gl-button>
       </div>
       <gl-meter labels></gl-meter>
@@ -387,7 +419,7 @@ export class GlCompressor extends LitElement {
     const val = p[key]
     const baseline = this.session.current.baseline[key]
     const aliases: Record<string, number> = {}
-    if (key === 'range') aliases.full = 0
+    if (key === 'range') aliases.full = FULL_RANGE
     if (key === 'freq') aliases.off = 0
     if (key === 'limiterRelease') aliases.auto = max
     const special = Object.keys(aliases).find((k) => aliases[k] === val)
@@ -410,20 +442,55 @@ export class GlCompressor extends LitElement {
     >
     </gl-knob>`
   }
+  private cancelLearn(index: number) {
+    const job = this.measurements.get(index)
+    if (!job) return
+    window.clearTimeout(job.timer)
+    this.measurements.delete(index)
+    this.requestUpdate()
+    this.dispatchEvent(
+      new CustomEvent('learn-cancel', { detail: { index }, bubbles: true, composed: true }),
+    )
+  }
+  private toggleLearn(index: number) {
+    if (this.measurements.has(index)) return this.cancelLearn(index)
+    const row = this.session.rows[index]
+    if (row.bypassed || !row.compression) return
+    const duration = LEARN_DURATION_MS
+    const started = performance.now()
+    const timer = window.setTimeout(() => {
+      this.measurements.delete(index)
+      this.requestUpdate()
+      // The audio host supplies a single measured result in dB. No audio is read here.
+      const detail: { index: number; makeup?: number } = { index }
+      this.dispatchEvent(new CustomEvent('learn-finish', { detail, bubbles: true, composed: true }))
+      if (detail.makeup === undefined || !Number.isFinite(detail.makeup)) return
+      const [min, max, step] = limits.makeup
+      const makeup = snap(detail.makeup, min, max, step)
+      if (makeup !== this.session.rows[index].makeup) {
+        this.session.updateRow(index, { makeup })
+        this.refresh()
+      }
+    }, duration)
+    this.measurements.set(index, { started, duration, timer })
+    this.requestUpdate()
+    this.dispatchEvent(
+      new CustomEvent('learn-start', {
+        detail: { index, duration },
+        bubbles: true,
+        composed: true,
+      }),
+    )
+  }
   private learn(index: number) {
     const row = this.session.rows[index]
-    const disabled = row.bypassed || !row.compression
     return html`<gl-button
       compact
       label="L"
       hint="Learn ${names[index]}"
-      .disabled=${disabled}
-      .active=${row.learn && !disabled}
-      @click=${() => {
-        if (disabled) return
-        this.session.updateRow(index, { learn: !row.learn })
-        this.refresh()
-      }}
+      .disabled=${row.bypassed || !row.compression}
+      .progress=${this.measurements.get(index)}
+      @click=${() => this.toggleLearn(index)}
     ></gl-button>`
   }
   private compressor() {
@@ -452,7 +519,9 @@ export class GlCompressor extends LitElement {
         ${dial('ratio', 'Ratio', p.compression, ':1')}
         ${dial('threshold', 'Threshold', p.compression, ' db')}
         ${dial('release', 'Release', p.compression, ' s')}
-        <div class="makeup">${dial('makeup', 'Makeup', p.compression, ' db')}${this.learn(0)}</div>
+        <div class="makeup">
+          ${dial('makeup', 'Makeup', p.compression && !this.measurements.has(0), ' db')}${this.learn(0)}
+        </div>
       </section>
       <section aria-disabled=${p.bypassed} class="meter">
         <div>Meter</div>
@@ -526,7 +595,7 @@ export class GlCompressor extends LitElement {
     </button>`
   }
   private adjust(key: Column, direction: number, index?: number) {
-    this.session.adjust(key, direction, index)
+    this.session.adjust(key, direction, index, key === 'makeup' ? this.measurements : undefined)
     this.refresh()
   }
   private cell(key: Column, p: Params, i: number) {
@@ -551,7 +620,7 @@ export class GlCompressor extends LitElement {
     const values = key === 'attack' || key === 'release' || key === 'ratio' ? steps[key] : undefined
     const [min, max, step] = values ? [0, values.length - 1, 1] : limits[key as keyof typeof limits]
     const control = html`<gl-map-value
-      .disabled=${p.bypassed}
+      .disabled=${p.bypassed || (key === 'makeup' && this.measurements.has(i))}
       .label=${label}
       .readout=${format(p, key)}
       .value=${p[key]}
@@ -559,7 +628,7 @@ export class GlCompressor extends LitElement {
       .max=${max}
       .step=${step}
       .values=${values}
-      .aliases=${key === 'range' ? { full: 0 } : key === 'freq' ? { off: 0 } : undefined}
+      .aliases=${key === 'range' ? { full: FULL_RANGE } : key === 'freq' ? { off: 0 } : undefined}
       @input=${(e: CustomEvent<{ value: number }>) => {
         this.session.updateRow(i, { [key]: e.detail.value }, key)
         this.refresh()
