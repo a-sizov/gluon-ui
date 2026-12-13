@@ -130,7 +130,7 @@ try {
       '99',
       '99',
     ])
-    await click('CURRENT Mix')
+    await button('CURRENT Mix').press('ArrowUp')
     await click('CURRENT Out')
     await click('Settings')
     await screen('settings')
@@ -177,6 +177,106 @@ try {
     await screen('compressor')
   }
   console.log('Transitions, current and global controls, A/B and history passed across four themes')
+  await p.goto(url + 'app/')
+  await screen('compressor')
+  const drag = async (el, amount) => {
+    const box = await el.boundingBox()
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2
+    await p.mouse.move(x, y)
+    await p.mouse.down()
+    await p.mouse.move(x, y - amount, { steps: 10 })
+    await p.mouse.up()
+    assert.equal(await p.evaluate(() => document.getSelection().toString()), '')
+  }
+  const enter = async (text, key = 'Enter') => {
+    const editor = p.getByRole('textbox')
+    await editor.fill(text)
+    await editor.press(key)
+    await editor.waitFor({ state: 'hidden' })
+  }
+  const caption = async (name, text, y = 90) => {
+    await slider(name).dblclick({ position: { x: 50, y } })
+    await enter(text)
+  }
+  await click('Vintage mode')
+  await p.locator('.mono').waitFor()
+  assert.equal(
+    await button('Vintage mode').evaluate((el) => getComputedStyle(el).backgroundColor),
+    'rgb(244, 114, 30)',
+  )
+  await click('Presets')
+  await button('Default Preset').hover()
+  assert.equal(
+    await button('Default Preset').evaluate((el) => getComputedStyle(el).backgroundColor),
+    'rgb(77, 96, 128)',
+  )
+  await p.keyboard.press('Escape')
+  const drive = slider('Drive')
+  await drag(drive, -16)
+  assert.equal(await textValue('Drive'), '90.0%')
+  assert.equal(await drive.evaluate((el) => getComputedStyle(el).outlineStyle), 'none')
+  await caption('Drive', '86,5%', 10)
+  assert.equal(await textValue('Drive'), '86.5%')
+  const curve = p.locator('.curve')
+  const original = await curve.locator('path').last().getAttribute('d')
+  await click('Toggle Clip')
+  assert.equal(await curve.locator('path').last().getAttribute('d'), original)
+  assert.equal(await curve.evaluate((el) => getComputedStyle(el).opacity), '0.33')
+  await click('Toggle Clip')
+  await click('Lim')
+  const limiter = p.locator('.clip')
+  const ahead = limiter.getByRole('slider', { name: 'Lookahead' })
+  assert.equal(await ahead.getAttribute('aria-valuetext'), '1 ms')
+  assert.equal(
+    await limiter.getByRole('slider', { name: 'Release' }).getAttribute('aria-valuetext'),
+    'Auto',
+  )
+  await ahead.press('ArrowRight')
+  assert.equal(await ahead.getAttribute('aria-valuetext'), '2 ms')
+  assert.equal(
+    await p.getByRole('slider', { name: 'Lookahead' }).first().getAttribute('aria-valuetext'),
+    '0 ms',
+  )
+  await click('Hard')
+  assert.equal(await textValue('Drive'), '86.5%')
+  await drive.dblclick()
+  assert.equal(await textValue('Drive'), '100.0%')
+  await caption('Range', '23.4')
+  assert.equal(await textValue('Range'), '23.4 db')
+  await slider('Range').press('ArrowUp')
+  assert.equal(await textValue('Range'), '23.5 db')
+  await caption('Attack', '3')
+  assert.equal(await textValue('Attack'), '3 ms')
+  await click('Gluon map')
+  const second = button('2-Addictive Drums 2 Range')
+  await drag(second, 40)
+  assert.equal(await second.innerText(), '10.0')
+  await second.dblclick()
+  await enter('18,6')
+  assert.equal(await second.innerText(), '18.6')
+  await second.dblclick()
+  await enter('5', 'Escape')
+  assert.equal(await second.innerText(), '18.6')
+  await button('CURRENT Attack').dblclick()
+  await enter('0.3')
+  await drag(button('CURRENT Range'), 4)
+  assert.equal(await button('CURRENT Range').innerText(), '24.5')
+  assert.equal(await button('3-Addictive Drums 2 Range').innerText(), 'Full')
+  assert.equal(await button('4-Addictive Drums 2 Range').innerText(), 'Full')
+  await click('Close Gluon Map')
+  assert.equal(await textValue('Attack'), '0.3 ms')
+  assert.equal(await textValue('Range'), '24.5 db')
+  await click('Undo')
+  assert.equal(await textValue('Range'), '23.5 db')
+  await click('Presets')
+  await click('Drum Punch')
+  await caption('Drive', '43.7')
+  await drive.dblclick()
+  assert.equal(await textValue('Drive'), '85.0%')
+  console.log(
+    'Precision, text editing, hover, limiter, disabled curve, map isolation and gesture undo passed',
+  )
   await p.goto(url + 'app/')
   await screen('compressor')
   await slider('Threshold').press('ArrowDown')

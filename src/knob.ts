@@ -2,12 +2,15 @@ import { LitElement, html, svg, css } from 'lit'
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js'
 import steppedBody from '../assets/vintage/knob-stepped.svg?raw'
 import vintageBody from '../assets/vintage/knob.svg?raw'
+import { NumberInteraction, numericStyles, parseNumber, snap } from './numeric'
 import { angle, arc, clamp } from './geometry'
 
 export class GlKnob extends LitElement {
   static properties = {
     label: {},
     readout: {},
+    values: { attribute: false },
+    aliases: { attribute: false },
     unit: {},
     value: { type: Number },
     min: { type: Number },
@@ -18,6 +21,8 @@ export class GlKnob extends LitElement {
     disabled: { type: Boolean },
     ticks: { type: Number },
   }
+  values?: number[]
+  aliases?: Record<string, number>
   readout = ''
   label = 'Out Vol'
   unit = ' dB'
@@ -29,93 +34,109 @@ export class GlKnob extends LitElement {
   bipolar = false
   disabled = false
   ticks = 0
-  private drag?: { id: number; y: number; raw: number }
+  private interaction = new NumberInteraction(this)
 
-  static styles = css`
-    :host {
-      display: inline-block;
-      width: 100px;
-      font: var(--gl-font);
-      color: var(--gl-primary);
-      user-select: none;
-    }
-    .dial {
-      outline: none;
-      text-align: center;
-      cursor: ns-resize;
-      touch-action: none;
-      border-radius: var(--gl-radius-control);
-    }
-    .dial:focus-visible {
-      outline: 2px solid var(--gl-accent);
-    }
-    .dial[aria-disabled='true'] {
-      opacity: 0.4;
-      cursor: default;
-    }
-    .label {
-      height: 20px;
-      margin-bottom: 0;
-    }
-    svg {
-      display: block;
-      width: 100%;
-      overflow: visible;
-    }
-    .classic {
-      display: var(--gl-classic);
-    }
-    .vintage {
-      display: var(--gl-vintage);
-    }
-    text {
-      fill: currentColor;
-      opacity: var(--gl-opacity-primary);
-      font: var(--gl-font);
-    }
-    .dial:focus-visible text,
-    .dial:hover text {
-      opacity: 1;
-    }
-  `
+  static styles = [
+    numericStyles,
+    css`
+      :host {
+        position: relative;
+        vertical-align: top;
+        display: inline-block;
+        width: 100px;
+        font: var(--gl-font);
+        color: var(--gl-primary);
+        user-select: none;
+      }
+      .dial {
+        outline: none;
+        text-align: center;
+        cursor: ns-resize;
+        touch-action: none;
+        border-radius: var(--gl-radius-control);
+      }
+
+      .dial[aria-disabled='true'] {
+        opacity: var(--gl-opacity-secondary);
+        cursor: default;
+      }
+      .label {
+        height: 20px;
+        margin-bottom: 0;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+      }
+      .classic {
+        display: var(--gl-classic);
+      }
+      .vintage {
+        display: var(--gl-vintage);
+      }
+      .dial * {
+        pointer-events: none;
+      }
+      .readout {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 20px;
+        opacity: var(--gl-opacity-primary);
+      }
+      .dial:focus-visible .readout {
+        color: var(--gl-accent);
+        opacity: 1;
+      }
+      .dial[aria-disabled='true'] .readout {
+        opacity: 1;
+      }
+      input.number {
+        position: absolute;
+        left: 15%;
+        bottom: 0;
+        width: 70%;
+      }
+    `,
+  ]
   private get current() {
     return clamp(this.value, this.min, this.max)
   }
   private change(v: number) {
     if (this.disabled || !(this.step > 0 && this.max > this.min)) return
-    const base = this.bipolar ? 0 : this.min
-    const snapped = base + Math.round((v - base) / this.step) * this.step
-    const next =
-      v >= this.max
-        ? this.max
-        : v <= this.min
-          ? this.min
-          : clamp(+snapped.toFixed(8), this.min, this.max)
+    const next = snap(v, this.min, this.max, this.step, this.bipolar ? 0 : this.min)
     if (next === this.current) return
     this.value = next
     this.dispatchEvent(
       new CustomEvent('input', { detail: { value: next }, bubbles: true, composed: true }),
     )
   }
-  private start(e: PointerEvent) {
-    if (this.disabled || !e.isPrimary || e.button !== 0) return
-    const el = e.currentTarget as HTMLElement
-    el.focus({ preventScroll: true })
-    el.setPointerCapture(e.pointerId)
-    this.drag = { id: e.pointerId, y: e.clientY, raw: this.current }
+  private edit() {
+    if (this.disabled) return
+    const displayed =
+      Object.keys(this.aliases ?? {}).find((k) => this.aliases?.[k] === this.current) ??
+      this.values?.[this.current] ??
+      this.current
+    this.interaction.edit(this.label, String(displayed), (text) => {
+      const v = parseNumber(text, this.values, this.aliases)
+      if (v !== null) this.change(v)
+    })
   }
-  private move(e: PointerEvent) {
-    const d = this.drag
-    if (!d || d.id !== e.pointerId) return
-    d.raw = clamp(
-      d.raw + ((d.y - e.clientY) * (this.max - this.min)) / (e.shiftKey ? 1600 : 160),
-      this.min,
-      this.max,
-    )
-    d.y = e.clientY
-    this.change(d.raw)
+  private doubleClick(e: MouseEvent) {
+    if (this.disabled) return
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const y = (e.clientY - rect.top) / rect.height
+    if (y < 0.2 || y >= 0.8) this.edit()
+    else this.change(this.reset)
   }
   private key(e: KeyboardEvent) {
+    if (e.key === 'F2') {
+      e.preventDefault()
+      this.edit()
+      return
+    }
     const delta = this.step * (e.shiftKey ? 10 : 1)
     const v = this.current
     const keys: Record<string, number> = {
@@ -159,27 +180,26 @@ export class GlKnob extends LitElement {
     const readout =
       this.readout || (this.bipolar && this.current > 0 ? '+' : '') + this.current + this.unit
     return html`<div
-      class="dial"
-      role="slider"
-      aria-label=${this.label}
-      aria-valuetext=${readout}
-      aria-orientation="vertical"
-      aria-valuenow=${this.current}
-      aria-valuemin=${this.min}
-      aria-valuemax=${this.max}
-      aria-disabled=${this.disabled}
-      tabindex=${this.disabled ? -1 : 0}
-      @keydown=${this.key}
-      @pointerdown=${this.start}
-      @pointermove=${this.move}
-      @lostpointercapture=${() => (this.drag = undefined)}
-      @dblclick=${() => this.change(this.reset)}
-    >
-      <div class="label">${this.label}</div>
-      <svg viewBox="0 0 100 80" aria-hidden="true">
-        ${this.face(false)}${this.face(true)}
-        <text x="50" y="74" text-anchor="middle">${readout}</text>
-      </svg>
-    </div>`
+        class="dial"
+        role="slider"
+        aria-label=${this.label}
+        aria-valuetext=${readout}
+        aria-orientation="vertical"
+        aria-valuenow=${this.current}
+        aria-valuemin=${this.min}
+        aria-valuemax=${this.max}
+        aria-disabled=${this.disabled}
+        tabindex=${this.disabled ? -1 : 0}
+        @keydown=${this.key}
+        @pointerdown=${(e: PointerEvent) => !this.disabled && this.interaction.start(e, this.current)}
+        @pointermove=${(e: PointerEvent) => this.interaction.move(e, this.min, this.max, (v) => this.change(v))}
+        @lostpointercapture=${() => this.interaction.stop()}
+        @dblclick=${this.doubleClick}
+      >
+        <div class="label">${this.label}</div>
+        <svg viewBox="0 0 100 80" aria-hidden="true">${this.face(false)}${this.face(true)}</svg>
+        <span class="readout">${this.interaction.editing ? '' : readout}</span>
+      </div>
+      ${this.interaction.render()}`
   }
 }

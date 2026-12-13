@@ -2,11 +2,13 @@ import { LitElement, html, css } from 'lit'
 
 export class GlOut extends LitElement {
   static properties = {
+    baseline: { attribute: false },
     stereo: { type: Number },
     mix: { type: Number },
     volume: { type: Number },
     bypassed: { type: Boolean },
   }
+  baseline = { stereo: 100, mix: 100, volume: 0 }
   stereo = 100
   mix = 100
   volume = 0
@@ -37,6 +39,10 @@ export class GlOut extends LitElement {
       border: 0;
       padding: 0;
       color: inherit;
+    }
+    button:hover {
+      background: var(--gl-auxiliary);
+      border-radius: var(--gl-radius-control);
     }
     button:focus-visible {
       outline: 2px solid var(--gl-accent);
@@ -81,7 +87,7 @@ export class GlOut extends LitElement {
             .min=${i === 2 ? -12 : 0}
             .max=${i === 2 ? 12 : 100}
             .step=${i === 2 ? 0.1 : 1}
-            .reset=${i === 2 ? 0 : 100}
+            .reset=${this.baseline[key]}
             .unit=${i === 2 ? ' dB' : '%'}
             .bipolar=${i === 2}
             @input=${(e: CustomEvent) => this.updateValue(key, e)}

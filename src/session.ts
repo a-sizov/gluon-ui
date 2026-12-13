@@ -22,6 +22,8 @@ export const initial = {
   clip: true,
   type: 'Hard',
   drive: 100,
+  limiterLookahead: 1,
+  limiterRelease: 1001,
   stereo: 100,
   mix: 100,
   volume: 0,
@@ -34,15 +36,17 @@ export const steps = {
   ratio: [1.5, 2, 4, 8, 10, 20],
   release: [0.1, 0.2, 0.3, 0.6, 1.2, 2.4],
   lookahead: [0, 1, 2, 5],
+  limiterLookahead: [1, 2, 5],
 }
 export const limits = {
-  range: [0, 40, 1],
+  range: [0, 40, 0.1],
   threshold: [-40, 0, 0.1],
   makeup: [0, 24, 0.1],
   mix: [0, 100, 1],
   stereo: [0, 100, 1],
   freq: [0, 500, 5],
-  drive: [0, 100, 1],
+  drive: [0, 100, 0.1],
+  limiterRelease: [1, 1001, 1],
 }
 export const columns = {
   threshold: 'Thrsh',
@@ -98,8 +102,7 @@ export function format(p: Params, key: Column) {
     case 'ratio':
       return p.ratio + ':1'
     case 'range':
-      if (!p.range) return 'Full'
-      break
+      return !p.range ? 'Full' : p.range.toFixed(1)
     case 'freq':
       if (!p.freq) return 'Off'
       break
@@ -109,10 +112,10 @@ export function format(p: Params, key: Column) {
   return String(p[key])
 }
 
-type Snapshot = { params: Params; name: string; dirty: boolean }
+type Snapshot = { baseline: Params; params: Params; name: string; dirty: boolean }
 function bank() {
   return {
-    current: { params: { ...initial }, name: 'Classic Glue', dirty: true },
+    current: { baseline: initial, params: { ...initial }, name: 'Classic Glue', dirty: true },
     previous: [] as Snapshot[],
     next: [] as Snapshot[],
   }
@@ -135,7 +138,12 @@ export class Session {
     return [this.current.params, ...this.others]
   }
   constructor() {
-    this.banks.A.previous.push({ params: this.defaults, name: 'Default Preset', dirty: false })
+    this.banks.A.previous.push({
+      baseline: this.defaults,
+      params: this.defaults,
+      name: 'Default Preset',
+      dirty: false,
+    })
   }
   startGesture() {
     this.lastGesture = ''
@@ -148,9 +156,11 @@ export class Session {
     }
     this.lastGesture = gesture
     b.next = []
+    const params = { ...(name ? initial : b.current.params), ...change }
     b.current = {
+      baseline: name ? params : b.current.baseline,
       name: name ?? b.current.name,
-      params: { ...b.current.params, ...change },
+      params,
       dirty: !name,
     }
   }
@@ -164,8 +174,8 @@ export class Session {
     to.push(b.current)
     b.current = state
   }
-  updateRow(index: number, change: Partial<Params>) {
-    if (index === 0) this.apply(change)
+  updateRow(index: number, change: Partial<Params>, gesture = '') {
+    if (index === 0) this.apply(change, undefined, gesture)
     else this.others[index - 1] = { ...this.others[index - 1], ...change }
   }
   adjust(key: Column, direction: number, index?: number) {

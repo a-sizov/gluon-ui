@@ -18,7 +18,7 @@ npm run storybook
 | [Compressor](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=1313-10089) | Стартовый экран | Ext in, Compression, Meter, Clip, Out, переключение Vintage mode, сравнение A/B, Undo/Redo, Copy/Paste |
 | [Presets](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=1313-10563) | Кнопка с названием пресета | Выбор, сохранение своего пресета и настроек по умолчанию в localStorage |
 | [Oversampling](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=1313-10650) | Множитель рядом с Gluon map | Online и Offline от 1x до 16x, общие с Settings |
-| [Gluon Map](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=1313-11444) | Gluon map | CURRENT связан с основным экраном. Клик по значению увеличивает его, Shift + клик уменьшает. Стрелки сверху меняют сразу четыре строки |
+| [Gluon Map](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=1313-11444) | Gluon map | CURRENT связан с основным экраном. Тяните число вверх или вниз в нужной строке. Двойной щелчок открывает ввод. Стрелки сверху меняют сразу четыре строки |
 | [Settings](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=1313-11677) | Правая кнопка в шапке | Тема, масштаб, оверсэмплинг, чекбокс и копирование информации. Закрытие возвращает в Gluon Map |
 
 Меню закрываются по Escape или клику снаружи. В настройках также работает крестик. Весь интерфейс использует сетку 820 × 520 и вписывается в узкий контейнер. В режиме 1x у In/Out в таблице две полосы по 54 × 6.
@@ -58,6 +58,7 @@ npm run example
 | Элемент | Параметры | Событие |
 | --- | --- | --- |
 | `gl-knob` | `label, value, min, max, unit, step, reset, bipolar, ticks, disabled` | `input` → `{value}` |
+| `gl-map-value` | `label, readout, value, min, max, step, values, aliases` | `input` → `{value}` |
 | `gl-out` | `stereo, mix, volume, bypassed` | `input` → `{stereo, mix, volume, bypassed}` |
 | `gl-checkbox` | `label, checked, disabled` | `change` → `{checked}` |
 | `gl-selector` | `options` (массив строк), `label, value, vertical, disabled` | `change` → `{value}` |
@@ -69,7 +70,11 @@ npm run example
 
 **Out.** Питание управляет байпасом. При отключении значения сохраняются. Чтобы возобновить обработку, включите Out.
 
-**Кноб.** Тяните вверх или вниз. Shift при перетаскивании даёт десятикратную точность. Стрелки меняют значение на один шаг, Shift со стрелками на десять. Home и End переходят к границам. Двойной щелчок или Enter возвращает `reset`. Для биполярного режима задайте `min < 0 < max` и `bipolar`. [Ноль находится на 12 часах](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=382-9079). Положительная дуга направлена по часовой стрелке. В обычном режиме с 3 или 4 делениями ход составляет 180°, в остальных случаях 270°.
+**Кноб.** Тяните вверх или вниз. Shift при перетаскивании даёт десятикратную точность. Стрелки меняют значение на один шаг, Shift со стрелками на десять. Home и End переходят к границам. Двойной щелчок по самой ручке или Enter возвращает `reset`. На экране компрессора это исходное значение загруженного пресета в выбранном слоте A/B. Для биполярного режима задайте `min < 0 < max` и `bipolar`. [Ноль находится на 12 часах](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=382-9079). Положительная дуга направлена по часовой стрелке. В обычном режиме с 3 или 4 делениями ход составляет 180°, в остальных случаях 270°.
+
+**Точный ввод.** Дважды щёлкните по подписи над ручкой, значению под ней или числу в Gluon Map. С клавиатуры используйте F2. Введите значение с точкой или запятой и нажмите Enter. Клик снаружи сохраняет значение, Escape отменяет. Ступенчатые ручки выбирают ближайшее допустимое значение. Для частоты можно ввести `Off`, для Range — `Full`, для Release лимитера — `Auto`.
+
+**Clip.** В режимах Hard и Soft доступны кривая и Drive. В Lim появляются собственные Lookahead и Release. Прототип использует демонстрационные значения Lookahead 1, 2 и 5 мс и Release от 1 до 1000 мс с дополнительным положением Auto (код `1001`). У Drive и Range шаг 0,1. Отключение Clip сохраняет форму кривой и параметры.
 
 ## Темы и исходники
 

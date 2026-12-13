@@ -383,22 +383,27 @@ export class GlCompressor extends LitElement {
     const values = Object.hasOwn(steps, key) ? steps[key as keyof typeof steps] : undefined
     const [min, max, step] = values ? [0, values.length - 1, 1] : limits[key as keyof typeof limits]
     const val = p[key]
-    const readout =
-      key === 'range' && !val
-        ? 'Full'
-        : key === 'freq' && !val
-          ? 'Off'
-          : (key === 'threshold' ? val.toFixed(1) : val) + unit
+    const baseline = this.session.current.baseline[key]
+    const aliases: Record<string, number> = {}
+    if (key === 'range') aliases.full = 0
+    if (key === 'freq') aliases.off = 0
+    if (key === 'limiterRelease') aliases.auto = max
+    const special = Object.keys(aliases).find((k) => aliases[k] === val)
+    const readout = special
+      ? special[0].toUpperCase() + special.slice(1)
+      : (step === 0.1 ? val.toFixed(1) : val) + unit
     return html`<gl-knob
       .label=${label}
       .min=${min}
       .max=${max}
       .step=${step}
       .readout=${readout}
+      .values=${values}
+      .aliases=${aliases}
       .disabled=${!enabled}
       .value=${values ? values.indexOf(val) : val}
       .ticks=${values?.length ?? 0}
-      .reset=${values ? values.indexOf(factory['Classic Glue'][key]) : factory['Classic Glue'][key]}
+      .reset=${values ? values.indexOf(baseline) : baseline}
       @input=${(e: CustomEvent<{ value: number }>) => this.patch({ [key]: values ? values[e.detail.value] : e.detail.value }, key)}
     >
     </gl-knob>`
@@ -423,14 +428,12 @@ export class GlCompressor extends LitElement {
     const shape =
       p.type === 'Hard'
         ? `M0 70H${40 - knee * 0.8}L${40 + knee * 0.8} 10H80`
-        : p.type === 'Soft'
-          ? `M0 70C${40 + knee} 70 ${40 - knee} 10 80 10`
-          : `M0 80L${40 + knee} 10H80`
+        : `M0 70C${40 + knee} 70 ${40 - knee} 10 80 10`
     return html`<div class="controls">
       <section>
         ${this.section('ext', 'Ext in')}
         <div>
-          Type<br /><gl-selector
+          <span class="type-label">Type</span><br /><gl-selector
             label="Filter type"
             vertical
             .options=${filters}
@@ -467,10 +470,10 @@ export class GlCompressor extends LitElement {
           <div class="readout">${this.reduction.toFixed(1)}<span>db</span></div>
         </div>
       </section>
-      <section>
+      <section class="clip" aria-label="Clip">
         ${this.section('clip', 'Clip')}
         <div>
-          Type<br /><gl-selector
+          <span class="type-label">Type</span><br /><gl-selector
             label="Clip type"
             vertical
             .value=${p.type}
@@ -478,18 +481,27 @@ export class GlCompressor extends LitElement {
             @change=${(e: ValueEvent) => this.patch({ type: e.detail.value })}
           ></gl-selector>
         </div>
-        <svg class="curve" role="img" aria-label="Clip response" viewBox="0 0 80 80">
-          <path d="M0 40H80 M40 0V80" stroke="var(--gl-auxiliary)" />
-          <path
-            d=${p.clip ? shape : 'M0 80L80 0'}
-            stroke="var(--gl-accent)"
-            fill="none"
-            stroke-width="2"
-          />
-        </svg>
-        ${dial('drive', 'Drive', p.clip, '%')}
+        ${
+          p.type === 'Lim'
+            ? html`
+                ${dial('limiterLookahead', 'Lookahead', p.clip, ' ms')}
+                ${dial('limiterRelease', 'Release', p.clip, ' ms')}
+              `
+            : html`<svg
+                  class="curve"
+                  aria-disabled=${!p.clip}
+                  role="img"
+                  aria-label="Clip response"
+                  viewBox="0 0 80 80"
+                >
+                  <path d="M0 40H80 M40 0V80" stroke="var(--gl-auxiliary)" />
+                  <path d=${shape} stroke="var(--gl-accent)" fill="none" stroke-width="2" />
+                </svg>
+                ${dial('drive', 'Drive', p.clip, '%')}`
+        }
       </section>
       <gl-out
+        .baseline=${this.session.current.baseline}
         .mix=${p.mix}
         .volume=${p.volume}
         .stereo=${p.stereo}
@@ -518,20 +530,30 @@ export class GlCompressor extends LitElement {
       >
         <gl-icon name=${p.bypassed ? 'off' : 'on'}></gl-icon>
       </button>`
-    const button = html`<button
-      aria-label=${label}
-      title="Click to increase · Shift-click to decrease"
-      @click=${(e: MouseEvent) => this.adjust(key, e.shiftKey ? -1 : 1, i)}
-      @keydown=${(e: KeyboardEvent) => {
-        if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-          e.preventDefault()
-          this.adjust(key, ['ArrowDown', 'ArrowLeft'].includes(e.key) ? -1 : 1, i)
-        }
+    if (key === 'ext' || key === 'filter')
+      return html`<button
+        aria-label=${label}
+        @click=${(e: MouseEvent) => this.adjust(key, e.shiftKey ? -1 : 1, i)}
+      >
+        ${format(p, key)}
+      </button>`
+    const values = key === 'attack' || key === 'release' || key === 'ratio' ? steps[key] : undefined
+    const [min, max, step] = values ? [0, values.length - 1, 1] : limits[key as keyof typeof limits]
+    const control = html`<gl-map-value
+      .label=${label}
+      .readout=${format(p, key)}
+      .value=${p[key]}
+      .min=${min}
+      .max=${max}
+      .step=${step}
+      .values=${values}
+      .aliases=${key === 'range' ? { full: 0 } : key === 'freq' ? { off: 0 } : undefined}
+      @input=${(e: CustomEvent<{ value: number }>) => {
+        this.session.updateRow(i, { [key]: e.detail.value }, key)
+        this.refresh()
       }}
-    >
-      ${format(p, key)}
-    </button>`
-    return key === 'makeup' ? html`<div class="learn">${button}${this.learn(i)}</div>` : button
+    ></gl-map-value>`
+    return key === 'makeup' ? html`<div class="learn">${control}${this.learn(i)}</div>` : control
   }
   private map() {
     return html`<div class="map">

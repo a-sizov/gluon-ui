@@ -1,3 +1,5 @@
+import { GlMapValue } from './map-value'
+export * from './map-value'
 import { GlCompressor } from './compressor'
 export * from './compressor'
 export * from './session'
@@ -18,6 +20,7 @@ export * from './icon'
 export * from './knob'
 
 const elements = {
+  'gl-map-value': GlMapValue,
   'gl-compressor': GlCompressor,
   'gl-icon': GlIcon,
   'gl-logo': GlLogo,

@@ -24,7 +24,7 @@ const common = css`
     padding: 0;
     border-radius: var(--gl-radius-control);
   }
-  button:hover:not(:disabled):not(.selected):not([aria-pressed='true']) {
+  button:where(:hover:enabled:not(.selected):not([aria-pressed='true'])) {
     background: var(--gl-auxiliary);
   }
   :focus-visible {

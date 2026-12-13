@@ -25,6 +25,7 @@ export const panelStyles = css`
     border-radius: var(--gl-radius-window);
     overflow: hidden;
     user-select: none;
+    -webkit-user-select: none;
     --edge: 1px solid var(--gl-auxiliary);
     --radius: var(--gl-radius-control);
     --preset: 230px;
@@ -45,6 +46,10 @@ export const panelStyles = css`
     border-radius: var(--radius);
     padding: 0;
   }
+  input {
+    user-select: text;
+    -webkit-user-select: text;
+  }
   button {
     display: inline-flex;
     align-items: center;
@@ -55,7 +60,8 @@ export const panelStyles = css`
     cursor: pointer;
   }
   button:where(:hover:enabled) {
-    background: color-mix(in srgb, var(--gl-auxiliary) 45%, transparent);
+    background: var(--gl-auxiliary);
+    color: var(--gl-primary);
   }
   button:focus-visible,
   input:focus-visible,
@@ -113,12 +119,7 @@ export const panelStyles = css`
   .map-launch {
     width: var(--map);
   }
-  .top .vintage[aria-pressed='true']:hover {
-    color: var(--gl-accent);
-  }
-  .top .vintage[aria-pressed='true'] gl-icon {
-    color: var(--gl-accent);
-  }
+  .top .vintage[aria-pressed='true'],
   .rate[aria-expanded='true'],
   .map-launch[aria-pressed='true'],
   .delta[aria-pressed='true'],
@@ -247,20 +248,49 @@ export const panelStyles = css`
     left: 10px;
     top: 85px;
     width: var(--preset);
-    padding: 5px 10px;
+    padding: 5px 0;
   }
   .presets button {
     display: block;
+    padding: 0 10px;
     width: 100%;
     text-align: left;
   }
-  .user {
+  .presets button:hover:enabled,
+  .preset:hover:enabled {
+    background: var(--gl-auxiliary);
+    color: var(--gl-primary);
+    background-clip: padding-box;
     box-shadow:
-      inset 0 1px var(--gl-auxiliary),
-      inset 0 -1px var(--gl-auxiliary);
+      inset 0 0 0 2px var(--gl-background),
+      inset 5px 0 var(--gl-background),
+      inset -5px 0 var(--gl-background);
+  }
+  .user {
+    position: relative;
+    background:
+      linear-gradient(var(--gl-auxiliary), var(--gl-auxiliary)) center top/calc(100% - 20px) 1px
+        no-repeat,
+      linear-gradient(var(--gl-auxiliary), var(--gl-auxiliary)) center bottom/calc(100% - 20px) 1px
+        no-repeat;
     max-height: 150px;
     overflow: auto;
     scrollbar-width: thin;
+  }
+  .presets form {
+    padding: 0 10px;
+  }
+  .presets form button {
+    padding: 0;
+  }
+  .curve[aria-disabled='true'] {
+    opacity: var(--gl-opacity-secondary);
+  }
+  .clip:has(.delta:disabled) .type-label {
+    opacity: var(--gl-opacity-secondary);
+  }
+  .learn gl-map-value {
+    width: 48px;
   }
   form {
     display: flex;
