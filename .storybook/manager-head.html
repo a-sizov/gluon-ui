@@ -1,0 +1,8 @@
+<script>
+  // Keep the original prototype link useful for existing reviewers.
+  const link = new URL(location.href)
+  if (link.searchParams.get('path') === '/story/gluon-playground--compressor') {
+    link.searchParams.set('path', '/story/gluon-screens--compressor')
+    history.replaceState(null, '', link)
+  }
+</script>

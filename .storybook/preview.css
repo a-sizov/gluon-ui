@@ -28,3 +28,10 @@
   background: var(--gl-background);
   border-radius: var(--gl-radius-window);
 }
+.stage.story:has(gl-compressor) {
+  background: #434343;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 8px;
+  align-items: safe center;
+  justify-items: start;
+}

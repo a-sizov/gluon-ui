@@ -1,49 +1,19 @@
 <!doctype html>
-<html lang="en" data-gluon="classic-dark">
+<html lang="en">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Gluon UI · Output</title>
+  <title>Gluon · Compressor</title>
   <link rel="stylesheet" href="../dist/gluon-ui.css" />
   <style>
     body {
       margin: 0;
+      min-height: 100dvh;
+      background: #434343;
       display: grid;
-      place-items: center;
-      min-height: 100vh;
-      background: var(--gl-base);
-      color: var(--gl-primary);
-      font: var(--gl-font);
-    }
-    main {
-      display: grid;
-      gap: 15px;
-      justify-items: center;
-    }
-    gl-out {
-      border: 1px solid var(--gl-auxiliary);
-      border-radius: var(--gl-radius-control);
+      align-items: center;
+      grid-template-columns: minmax(0, 1fr);
     }
   </style>
-  <main>
-    <gl-logo></gl-logo>
-    <gl-selector
-      label="Theme"
-      options='["Classic Dark","Classic Light","Vintage Dark","Vintage Light"]'
-      value="Classic Dark"
-    ></gl-selector>
-    <gl-out></gl-out>
-    <output aria-live="polite">Stereo 100% · Mix 100% · 0 dB</output>
-  </main>
-  <script type="module">
-    import '../dist/gluon-ui.js'
-    document.querySelector('gl-selector').addEventListener('change', ({ detail }) => {
-      document.documentElement.dataset.gluon = detail.value.toLowerCase().replace(' ', '-')
-    })
-    document.querySelector('gl-out').addEventListener('input', ({ detail }) => {
-      const { stereo, mix, volume, bypassed } = detail
-      document.querySelector('output').value = bypassed
-        ? 'Bypass'
-        : `Stereo ${stereo}% · Mix ${mix}% · ${volume} dB`
-    })
-  </script>
+  <gl-compressor></gl-compressor>
+  <script type="module" src="../dist/gluon-ui.js"></script>
 </html>

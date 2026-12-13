@@ -1,3 +1,6 @@
+import { GlCompressor } from './compressor'
+export * from './compressor'
+export * from './session'
 import { GlOut } from './out'
 export * from './out'
 import { GlGauge } from './gauge'
@@ -15,6 +18,7 @@ export * from './icon'
 export * from './knob'
 
 const elements = {
+  'gl-compressor': GlCompressor,
   'gl-icon': GlIcon,
   'gl-logo': GlLogo,
   'gl-knob': GlKnob,

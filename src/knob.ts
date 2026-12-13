@@ -7,6 +7,7 @@ import { angle, arc, clamp } from './geometry'
 export class GlKnob extends LitElement {
   static properties = {
     label: {},
+    readout: {},
     unit: {},
     value: { type: Number },
     min: { type: Number },
@@ -17,6 +18,7 @@ export class GlKnob extends LitElement {
     disabled: { type: Boolean },
     ticks: { type: Number },
   }
+  readout = ''
   label = 'Out Vol'
   unit = ' dB'
   value = 0
@@ -53,7 +55,7 @@ export class GlKnob extends LitElement {
     }
     .label {
       height: 20px;
-      margin-bottom: -5px;
+      margin-bottom: 0;
     }
     svg {
       display: block;
@@ -154,7 +156,8 @@ export class GlKnob extends LitElement {
     </g>`
   }
   render() {
-    const readout = (this.bipolar && this.current > 0 ? '+' : '') + this.current + this.unit
+    const readout =
+      this.readout || (this.bipolar && this.current > 0 ? '+' : '') + this.current + this.unit
     return html`<div
       class="dial"
       role="slider"

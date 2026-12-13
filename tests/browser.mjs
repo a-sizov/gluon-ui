@@ -66,10 +66,10 @@ try {
   await p.mouse.move(x + 50, y + 10, { steps: 10 })
   await p.mouse.up()
   await value(6)
-  await open('gluon-playground--compressor')
+  await open('gluon-screens--compressor')
   await p.getByRole('button', { name: 'Vintage mode' }).click()
-  await p.locator('[data-gluon="vintage-dark"]').waitFor()
-  await p.getByRole('button', { name: '12 dB' }).click()
+  await p.locator('.stage[data-gluon="vintage-dark"]').waitFor()
+  await p.getByRole('button', { name: '12 db' }).click()
   await p.locator('gl-gauge').evaluate((el) => el.updateComplete)
   assert.equal(await p.locator('gl-gauge').evaluate((el) => el.range), 12)
   const power = p.getByRole('button', { name: 'Output enabled' })
@@ -78,6 +78,127 @@ try {
   assert.equal(await p.locator('gl-out [role=slider][aria-disabled=true]').count(), 3)
   await power.click()
   await p.locator('gl-out [role=slider][aria-disabled=false]').first().waitFor()
+  const button = (name) => p.getByRole('button', { name, exact: true })
+  const click = (name) => button(name).click()
+  const screen = async (name) => p.locator(`gl-compressor[screen="${name}"]`).waitFor()
+  const slider = (name) => p.getByRole('slider', { name, exact: true })
+  const textValue = (name) => slider(name).getAttribute('aria-valuetext')
+  const selectRate = (label, val) =>
+    p
+      .getByRole('group', { name: label, exact: true })
+      .getByRole('button', { name: val, exact: true })
+      .click()
+  for (const [slug, route] of Object.entries({
+    compressor: 'compressor',
+    presets: 'presets',
+    oversampling: 'oversampling',
+    'gluon-map': 'map',
+    settings: 'settings',
+  })) {
+    await open('gluon-screens--' + slug)
+    await screen(route)
+  }
+  for (const theme of ['classic-dark', 'classic-light', 'vintage-dark', 'vintage-light']) {
+    await open('gluon-screens--compressor', theme)
+    await click('Presets')
+    await screen('presets')
+    await click('Drum Punch')
+    await screen('compressor')
+    assert.equal(await textValue('Attack'), '30 ms')
+    await click('Undo')
+    assert.equal(await textValue('Attack'), '0.3 ms')
+    await click('Redo')
+    await click('Copy')
+    await click('B')
+    assert.equal(await textValue('Attack'), '0.3 ms')
+    await click('Paste')
+    assert.equal(await textValue('Attack'), '30 ms')
+    await click('A')
+    await click('Oversampling')
+    await screen('oversampling')
+    await selectRate('Online', '16x')
+    await selectRate('Offline', '2x')
+    await p.keyboard.press('Escape')
+    await screen('compressor')
+    assert.equal((await button('Oversampling').innerText()).trim(), '16x')
+    await click('Gluon map')
+    await screen('map')
+    await click('Decrease all Mix')
+    assert.deepEqual(await p.locator('.instance button[aria-label$=" Mix"]').allInnerTexts(), [
+      '99',
+      '99',
+      '99',
+      '99',
+    ])
+    await click('CURRENT Mix')
+    await click('CURRENT Out')
+    await click('Settings')
+    await screen('settings')
+    const dialog = p.getByRole('dialog')
+    assert.equal(
+      await dialog.getByRole('button', { name: '16x', exact: true, pressed: true }).count(),
+      1,
+    )
+    assert.equal(
+      await dialog.getByRole('button', { name: '2x', exact: true, pressed: true }).count(),
+      1,
+    )
+    await click(theme.endsWith('light') ? 'Dark' : 'Light')
+    await p.getByRole('checkbox').check()
+    await click('Close Settings')
+    await screen('map')
+    await click('Close Gluon Map')
+    await screen('compressor')
+    assert.equal(await textValue('Mix'), '100%')
+    assert.equal(await textValue('Threshold'), '-18.0 db')
+    assert.equal(await button('Output enabled').getAttribute('aria-pressed'), 'false')
+    await click('Output enabled')
+    await click('Settings')
+    await p.locator('.scrim').click({ position: { x: 12, y: 12 } })
+    await screen('map')
+    await p.keyboard.press('Escape')
+    await screen('compressor')
+    await click('HP')
+    await click('Soft')
+    await click('Learn CURRENT')
+    await click('Gluon map')
+    assert.equal((await button('CURRENT F.type').innerText()).trim(), 'HP')
+    assert.equal(await p.locator('.instance gl-meter .track').count(), 8)
+    assert.deepEqual(
+      await p
+        .locator('.instance gl-meter .track')
+        .first()
+        .evaluate((el) => [el.offsetWidth, el.offsetHeight]),
+      [54, 6],
+    )
+    await click('Gluon map')
+    await click('Oversampling')
+    await p.locator('gl-logo').click()
+    await screen('compressor')
+  }
+  console.log('Transitions, current and global controls, A/B and history passed across four themes')
+  await p.goto(url + 'app/')
+  await screen('compressor')
+  await slider('Threshold').press('ArrowDown')
+  await click('Presets')
+  await click('Save Preset...')
+  await p.getByRole('textbox').fill('Test bus')
+  await click('Save')
+  await p.reload()
+  await click('Presets')
+  await click('Test bus')
+  assert.equal(await textValue('Threshold'), '-20.1 db')
+  await p.setViewportSize({ width: 390, height: 700 })
+  await p.waitForFunction(
+    () =>
+      document
+        .querySelector('gl-compressor')
+        .shadowRoot.querySelector('.panel')
+        .getBoundingClientRect().width <= 391,
+  )
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390)
+  console.log('Standalone entry, preset persistence and narrow viewport passed')
+
   assert.deepEqual(errors, [])
   console.log('Themes, icons, meter sizing, keyboard, drag, reset, selector and bypass passed')
 } finally {

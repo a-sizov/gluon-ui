@@ -9,3 +9,10 @@ addons.setConfig({
     colorPrimary: '#C81C1C',
   }),
 })
+addons.setConfig({
+  layoutCustomisations: {
+    showPanel(state, defaultValue) {
+      return state.storyId?.startsWith('gluon-screens--') ? false : defaultValue
+    },
+  },
+})

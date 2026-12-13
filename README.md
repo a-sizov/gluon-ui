@@ -11,9 +11,19 @@ npm ci
 npm run storybook
 ```
 
-Откройте http://localhost:6006. В **Gluon → Playground → Compressor** собраны Compression, Meter и Out. Переключатель в панели Storybook меняет тему для всех примеров. Кнопки в шапке примера меняют режим, яркость и сбрасывают параметры. Панель Controls связана с ручками в обе стороны.
+Откройте http://localhost:6006 и выберите **Gluon → Screens → Compressor**. Внутри экрана работают все переходы. Для прямого входа в любой из пяти экранов выберите его в боковом меню Storybook. Каждый такой вход начинает отдельную сессию. Панель Controls доступна в примерах отдельных компонентов.
 
-Демо показывает статическую оценку gain reduction по входному уровню, порогу, ratio и range. В примере нет аудиодвижка. Attack, Release и Stereo передают значения без моделирования обработки. Диапазоны параметров демонстрационные.
+| Экран | Как открыть | Что можно проверить |
+| --- | --- | --- |
+| [Compressor](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=1313-10089) | Стартовый экран | Ext in, Compression, Meter, Clip, Out, переключение Vintage mode, сравнение A/B, Undo/Redo, Copy/Paste |
+| [Presets](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=1313-10563) | Кнопка с названием пресета | Выбор, сохранение своего пресета и настроек по умолчанию в localStorage |
+| [Oversampling](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=1313-10650) | Множитель рядом с Gluon map | Online и Offline от 1x до 16x, общие с Settings |
+| [Gluon Map](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=1313-11444) | Gluon map | CURRENT связан с основным экраном. Клик по значению увеличивает его, Shift + клик уменьшает. Стрелки сверху меняют сразу четыре строки |
+| [Settings](https://www.figma.com/design/2r0G6Vh93B5iNHfgkTtdbO/GLUON-1.3-UI?node-id=1313-11677) | Правая кнопка в шапке | Тема, масштаб, оверсэмплинг, чекбокс и копирование информации. Закрытие возвращает в Gluon Map |
+
+Меню закрываются по Escape или клику снаружи. В настройках также работает крестик. Весь интерфейс использует сетку 820 × 520 и вписывается в узкий контейнер. В режиме 1x у In/Out в таблице две полосы по 54 × 6.
+
+Это интерактивный прототип. Аудиообработка, анализ Learn, прослушивание Delta, связь с инстансами в DAW и сервис обновлений не подключены. Gain reduction использует условный вход −20 дБ. Значения пресетов и диапазоны демонстрационные. Кнопка Check now показывает локальное уведомление и ничего не отправляет.
 
 ## Подключение без Storybook
 
@@ -35,6 +45,12 @@ npm run example
   knob.addEventListener('input', ({detail}) => console.log(detail.value))
   knob.value = -3
 </script>
+```
+
+Весь интерфейс можно встроить одним элементом. Для входа в конкретный экран задайте `screen` со значением `compressor`, `presets`, `oversampling`, `map` или `settings`. Событие `screen-change` сообщает о переходе, `theme-change` о смене темы, `parameters-change` передаёт текущие параметры. Отдельный [пример Out](example/output.html) показывает обработку событий этого блока.
+
+```html
+<gl-compressor data-gluon="classic-dark" screen="compressor"></gl-compressor>
 ```
 
 Записывайте параметры от хоста в свойства элементов. Программные изменения не генерируют повторных событий. Пользовательские события всплывают и пересекают границу Shadow DOM. Значения приходят в `event.detail`.
@@ -73,4 +89,4 @@ npm run build:storybook
 npm run test:browser
 ```
 
-Для последней команды нужен Chromium. При нестандартном пути укажите `CHROMIUM=/path/to/chromium`. Тест использует локальную статическую сборку Storybook и проверяет темы, клавиатуру, перетаскивание, размеры индикаторов, селектор и байпас.
+Для последней команды нужен Chromium. При нестандартном пути укажите `CHROMIUM=/path/to/chromium`. Тест проверяет переходы во всех четырёх темах, перетаскивание кнобов, размеры индикаторов, A/B, карту, байпас и сохранение пресетов. Сборка содержит также автономную версию в `storybook-static/app/` с ресурсами в `storybook-static/dist/`.

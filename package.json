@@ -7,7 +7,7 @@
     "dev": "storybook dev -p 6006 --no-open",
     "storybook": "npm run dev",
     "build": "npm run tokens && vite build --mode library && tsc -p tsconfig.json --emitDeclarationOnly && node scripts/package.mjs",
-    "build:storybook": "storybook build --quiet",
+    "build:storybook": "npm run build && storybook build --quiet && node scripts/standalone.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "tokens": "node scripts/themes.mjs",
     "test:browser": "node tests/browser.mjs",

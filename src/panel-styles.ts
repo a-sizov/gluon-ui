@@ -1,0 +1,433 @@
+import { css } from 'lit'
+
+export const panelStyles = css`
+  :host {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    color: var(--gl-primary);
+    font: var(--gl-font);
+  }
+  * {
+    box-sizing: border-box;
+  }
+  .window {
+    margin: 0 auto;
+    overflow: hidden;
+  }
+  .panel {
+    width: 820px;
+    height: 520px;
+    position: relative;
+    transform-origin: top left;
+    background: var(--gl-base);
+    padding: 10px;
+    border-radius: var(--gl-radius-window);
+    overflow: hidden;
+    user-select: none;
+    --edge: 1px solid var(--gl-auxiliary);
+    --radius: var(--gl-radius-control);
+    --preset: 230px;
+    --map: 99px;
+    --columns: 136px 46px 44px 48px 54px 46px 96px 42px 42px 44px 48px 42px 42px 68px;
+  }
+  .mono {
+    --preset: 270px;
+    --map: 105px;
+    --columns: 152px 44px 42px 49px 56px 44px 94px 40px 40px 40px 49px 40px 40px 68px;
+  }
+  button,
+  input {
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    border: 0;
+    border-radius: var(--radius);
+    padding: 0;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 30px;
+    min-width: 30px;
+    cursor: pointer;
+  }
+  button:where(:hover:enabled) {
+    background: color-mix(in srgb, var(--gl-auxiliary) 45%, transparent);
+  }
+  button:focus-visible,
+  input:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--gl-accent);
+    outline-offset: -2px;
+  }
+  button:disabled {
+    opacity: 0.33;
+    cursor: default;
+  }
+  button.small {
+    width: 20px;
+    min-width: 20px;
+    height: 20px;
+  }
+  .space {
+    flex: 1;
+  }
+  .accent,
+  a {
+    color: var(--gl-accent);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  .dim {
+    opacity: var(--gl-opacity-primary);
+  }
+  .top,
+  .toolbar,
+  .tools,
+  .support,
+  .between,
+  .bar,
+  .title,
+  .arrows,
+  .learn {
+    display: flex;
+    align-items: center;
+  }
+  .top,
+  .toolbar {
+    height: 40px;
+    padding-bottom: 10px;
+  }
+  .top gl-logo {
+    margin-right: 10px;
+  }
+  .vintage,
+  .map-launch {
+    padding: 0 10px 0 5px;
+  }
+  .map-launch {
+    width: var(--map);
+  }
+  .top .vintage[aria-pressed='true']:hover {
+    color: var(--gl-accent);
+  }
+  .top .vintage[aria-pressed='true'] gl-icon {
+    color: var(--gl-accent);
+  }
+  .rate[aria-expanded='true'],
+  .map-launch[aria-pressed='true'],
+  .delta[aria-pressed='true'],
+  .primary {
+    background: var(--gl-accent);
+    color: var(--gl-primary-inverted);
+  }
+  .primary {
+    width: 100px;
+  }
+  .toolbar {
+    gap: 10px;
+  }
+  .preset {
+    width: var(--preset);
+    padding: 0 10px;
+    justify-content: space-between;
+    background: var(--gl-background);
+    outline: var(--edge);
+  }
+  .preset span,
+  .presets button {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tools {
+    flex: 1;
+  }
+  .toolbar gl-selector {
+    --item-height: 30px;
+    --item-width: 30px;
+  }
+  .toolbar gl-meter {
+    width: 120px;
+    gap: 6px;
+    align-self: center;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: 120px 220px 220px 120px 120px;
+    background: var(--gl-background);
+    border-radius: var(--radius);
+    outline: var(--edge);
+    overflow: hidden;
+  }
+  section {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    padding: 10px;
+    width: 100%;
+    height: 420px;
+    grid-template-rows: 20px repeat(3, 100px);
+    grid-template-columns: 100px;
+    row-gap: 20px;
+    border-right: var(--edge);
+  }
+  section gl-selector {
+    margin-top: 5px;
+  }
+  section.compression {
+    grid-template-columns: 100px 100px;
+  }
+  .title {
+    grid-column: 1/-1;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .makeup {
+    position: relative;
+  }
+  .makeup gl-button {
+    position: absolute;
+    top: 0;
+    right: 5px;
+  }
+  .meter {
+    grid-template-columns: 200px;
+    grid-template-rows: 20px 120px 110px auto;
+    row-gap: 10px;
+  }
+  .readout {
+    font-weight: var(--gl-typography-readout-style);
+    font-size: var(--gl-typography-readout-size);
+    line-height: 55px;
+    margin-top: 10px;
+  }
+  .readout span {
+    font: var(--gl-font);
+    opacity: 0.66;
+    margin-left: 4px;
+  }
+  .curve {
+    width: 80px;
+    height: 80px;
+    align-self: center;
+    border-radius: var(--radius);
+    background: var(--gl-base);
+  }
+  .mono .curve,
+  .mono gl-gauge {
+    clip-path: polygon(
+      5px 0,
+      calc(100% - 5px) 0,
+      100% 5px,
+      100% calc(100% - 5px),
+      calc(100% - 5px) 100%,
+      5px 100%,
+      0 calc(100% - 5px),
+      0 5px
+    );
+  }
+  .popup,
+  .dialog,
+  .map {
+    background: var(--gl-background);
+    border-radius: var(--radius);
+  }
+  .popup {
+    position: absolute;
+    outline: var(--edge);
+    z-index: 1;
+  }
+  .presets {
+    left: 10px;
+    top: 85px;
+    width: var(--preset);
+    padding: 5px 10px;
+  }
+  .presets button {
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+  .user {
+    box-shadow:
+      inset 0 1px var(--gl-auxiliary),
+      inset 0 -1px var(--gl-auxiliary);
+    max-height: 150px;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  form {
+    display: flex;
+    height: 30px;
+    align-items: center;
+  }
+  form input {
+    width: 100%;
+    min-width: 0;
+    background: var(--gl-base);
+    padding: 0 5px;
+  }
+  form button {
+    max-width: 45px;
+    text-align: center !important;
+  }
+  .rates {
+    right: calc(70px + var(--map));
+    top: 45px;
+    width: 150px;
+    height: 171px;
+    display: grid;
+    grid-template-columns: 60px 60px;
+    column-gap: 10px;
+    text-align: center;
+    padding: 0 10px 10px;
+  }
+  .rates > div:first-child {
+    grid-column: 1/-1;
+    height: 31px;
+    line-height: 30px;
+    border-bottom: var(--edge);
+  }
+  .rates .choice span {
+    display: block;
+    opacity: 0.66;
+    line-height: 30px;
+  }
+  .map {
+    height: 460px;
+    overflow: hidden;
+    border: var(--edge);
+  }
+  .bar {
+    background: var(--gl-base);
+    height: 30px;
+    padding: 0 10px;
+    gap: 10px;
+  }
+  .map .bar {
+    background: var(--gl-background);
+  }
+  .count {
+    display: block;
+    width: 20px;
+    text-align: center;
+    background: var(--gl-base);
+    border-radius: var(--radius);
+  }
+  .global {
+    height: 61px;
+    display: grid;
+    gap: 5px;
+    padding: 7.5px 0;
+    border-top: var(--edge);
+    background: var(--gl-base);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: var(--columns);
+    align-items: center;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .grid > span:first-child {
+    text-align: left;
+    padding-left: 10px;
+  }
+  .global span {
+    opacity: 0.72;
+  }
+  .arrows,
+  .learn {
+    justify-content: center;
+    gap: 0;
+  }
+  .arrows button:last-child gl-icon {
+    transform: rotate(180deg);
+  }
+  .arrows gl-icon {
+    width: 16px;
+    height: 16px;
+  }
+  .instance {
+    height: 30px;
+  }
+  .instance:nth-child(even) {
+    background: var(--gl-base);
+  }
+  .instance button {
+    height: 20px;
+    justify-self: center;
+    min-width: 20px;
+  }
+  .instance button:not(.small) {
+    padding: 0 4px;
+  }
+  .instance gl-meter {
+    width: 54px;
+    justify-self: center;
+  }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--gl-base) 85%, transparent);
+  }
+  .dialog {
+    position: absolute;
+    top: 40px;
+    left: 140px;
+    width: 540px;
+    height: 440px;
+    border: var(--edge);
+    box-shadow: 0 8px 24px #0006;
+    overflow: hidden;
+  }
+  .content {
+    padding: 10px;
+  }
+  .group {
+    display: grid;
+    gap: 5px;
+  }
+  .content .choice {
+    display: grid;
+    grid-template-columns: 90px auto;
+    align-items: center;
+    height: 20px;
+  }
+  .theme {
+    --item-width: 90px;
+  }
+  .between {
+    justify-content: space-between;
+  }
+  .support {
+    gap: 10px;
+  }
+  hr {
+    border: 0;
+    border-top: var(--edge);
+    margin: 10px 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .popup,
+    .dialog,
+    .map,
+    .controls {
+      animation: appear 0.11s ease-out;
+    }
+    @keyframes appear {
+      from {
+        opacity: 0.5;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+  }
+`

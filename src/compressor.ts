@@ -1,0 +1,679 @@
+import { LitElement, html, nothing, type PropertyValues } from 'lit'
+import {
+  Session,
+  columns,
+  factory,
+  filters,
+  format,
+  limits,
+  rates,
+  scales,
+  steps,
+  type Column,
+  type Params,
+  type Screen,
+} from './session'
+import { panelStyles } from './panel-styles'
+
+type ValueEvent = CustomEvent<{ value: string }>
+const names = ['CURRENT', '2-Addictive Drums 2', '3-Addictive Drums 2', '4-Addictive Drums 2']
+const fields = Object.keys(columns) as Column[]
+const storeKey = 'gluon.userPresets.v1'
+
+export class GlCompressor extends LitElement {
+  static styles = panelStyles
+  static properties = {
+    screen: { reflect: true },
+    theme: { attribute: 'data-gluon', reflect: true },
+    scale: { type: Number },
+    online: {},
+    offline: {},
+    automatic: { type: Boolean },
+    status: { state: true },
+    saving: { state: true },
+    fit: { state: true },
+  }
+  screen: Screen = 'compressor'
+  theme = 'classic-dark'
+  scale = 1
+  online = '4x'
+  offline = '8x'
+  automatic = false
+  session = new Session()
+  private saving = false
+  private status = ''
+  private fit = 1
+  private overMap = false
+  private observer = new ResizeObserver(([entry]) => {
+    this.fit = Math.min(1, entry.contentRect.width / 820)
+  })
+  private get params() {
+    return this.session.current.params
+  }
+  private get vintage() {
+    return this.theme.startsWith('vintage')
+  }
+  private get mapVisible() {
+    return (
+      this.screen === 'map' ||
+      this.screen === 'settings' ||
+      (this.screen === 'oversampling' && this.overMap)
+    )
+  }
+  private get reduction() {
+    const p = this.params
+    return p.bypassed || !p.compression
+      ? 0
+      : Math.min(p.range || 40, Math.max(0, -20 - p.threshold) * (1 - 1 / p.ratio))
+  }
+
+  connectedCallback() {
+    super.connectedCallback()
+    this.observer.observe(this)
+    document.addEventListener('keydown', this.escape)
+    document.addEventListener('pointerdown', this.outside, true)
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback()
+    this.observer.disconnect()
+    document.removeEventListener('keydown', this.escape)
+    document.removeEventListener('pointerdown', this.outside, true)
+  }
+  protected firstUpdated() {
+    try {
+      const data = JSON.parse(localStorage.getItem(storeKey) ?? 'null')
+      if (data) {
+        this.session.presets = new Map(data.presets)
+        this.session.defaults = data.defaults
+        this.requestUpdate()
+      }
+    } catch {
+      /* Storage can be disabled by an embedding host. */
+    }
+  }
+  private persist() {
+    try {
+      localStorage.setItem(
+        storeKey,
+        JSON.stringify({ presets: [...this.session.presets], defaults: this.session.defaults }),
+      )
+    } catch {
+      this.status = 'Saved for this session only'
+    }
+  }
+  private outside = (e: PointerEvent) => {
+    const path = e.composedPath()
+    if (path.includes(this)) this.session.startGesture()
+    if (this.screen !== 'presets' && this.screen !== 'oversampling') return
+    if (!path.some((el) => el instanceof HTMLElement && el.matches('.popup, .trigger')))
+      this.close()
+  }
+  private escape = (e: KeyboardEvent) => {
+    if (
+      e.key === 'Escape' &&
+      this.screen !== 'compressor' &&
+      (!this.ownerDocument.activeElement ||
+        this.ownerDocument.activeElement === this ||
+        this.ownerDocument.activeElement === document.body)
+    ) {
+      e.preventDefault()
+      this.close()
+    }
+  }
+  private go(next: Screen) {
+    this.overMap = next === 'oversampling' && this.mapVisible
+    this.saving = false
+    this.status = ''
+    this.screen = next
+    this.dispatchEvent(
+      new CustomEvent('screen-change', { detail: { screen: next }, bubbles: true, composed: true }),
+    )
+  }
+  private close() {
+    if (this.saving) {
+      this.saving = false
+      return
+    }
+    const old = this.screen
+    this.go(old === 'settings' || (old === 'oversampling' && this.overMap) ? 'map' : 'compressor')
+    this.updateComplete.then(() =>
+      this.renderRoot
+        .querySelector<HTMLElement>('[data-opens="' + old + '"]')
+        ?.focus({ preventScroll: true }),
+    )
+  }
+  protected updated(changed: PropertyValues) {
+    if (changed.has('screen') && this.screen === 'settings')
+      this.renderRoot.querySelector<HTMLElement>('.dialog .close')?.focus({ preventScroll: true })
+    if (this.saving) this.renderRoot.querySelector('input')?.focus({ preventScroll: true })
+  }
+  private setTheme(theme: string) {
+    this.theme = theme
+    this.dispatchEvent(
+      new CustomEvent('theme-change', { detail: { theme }, bubbles: true, composed: true }),
+    )
+  }
+  private refresh() {
+    this.requestUpdate()
+    this.dispatchEvent(
+      new CustomEvent('parameters-change', {
+        detail: { ...this.params },
+        bubbles: true,
+        composed: true,
+      }),
+    )
+  }
+  private patch(change: Partial<Params>, gesture = '') {
+    this.session.apply(change, undefined, gesture)
+    this.refresh()
+  }
+  private header() {
+    const rateOpen = this.screen === 'oversampling'
+    return html`<header class="top">
+      <gl-logo></gl-logo>
+      <button
+        class="vintage"
+        aria-pressed=${this.vintage}
+        @click=${() => this.setTheme((this.vintage ? 'classic' : 'vintage') + '-' + this.theme.split('-')[1])}
+      >
+        <gl-icon name="diode"></gl-icon>Vintage mode
+      </button>
+      <span class="space"></span>
+      <button
+        class="trigger rate accent"
+        aria-label="Oversampling"
+        data-opens="oversampling"
+        aria-expanded=${rateOpen}
+        @click=${() => (rateOpen ? this.close() : this.go('oversampling'))}
+      >
+        ${this.online}
+      </button>
+      <button
+        class="map-launch"
+        data-opens="map"
+        aria-pressed=${this.mapVisible}
+        @click=${() => this.go(this.mapVisible ? 'compressor' : 'map')}
+      >
+        <gl-icon name="link-map"></gl-icon>Gluon map
+      </button>
+      <button
+        aria-label="Reset parameters"
+        title="Reset parameters"
+        @click=${() => this.load('Default Preset')}
+      >
+        <gl-icon name="refresh"></gl-icon>
+      </button>
+      <button
+        data-opens="settings"
+        title="Settings"
+        aria-label="Settings"
+        @click=${() => this.go('settings')}
+      >
+        <gl-icon name="settings"></gl-icon>
+      </button>
+    </header>`
+  }
+  private load(name: string) {
+    const params =
+      name === 'Default Preset'
+        ? this.session.defaults
+        : (this.session.presets.get(name) ?? factory[name])
+    if (!params) return
+    this.session.apply(params, name)
+    this.go(this.mapVisible ? 'map' : 'compressor')
+    this.refresh()
+  }
+  private toolbar() {
+    const s = this.session
+    return html`<div class="toolbar">
+      <button
+        class="trigger preset"
+        data-opens="presets"
+        aria-label="Presets"
+        aria-expanded=${this.screen === 'presets'}
+        @click=${() => (this.screen === 'presets' ? this.close() : this.go('presets'))}
+      >
+        <span>${s.current.name}${s.current.dirty ? ' *' : ''}</span
+        ><gl-icon name="dropdown"></gl-icon>
+      </button>
+      <gl-selector
+        label="Compare"
+        .options=${['A', 'B']}
+        .value=${s.active}
+        @change=${(e: ValueEvent) => {
+          s.active = e.detail.value as 'A' | 'B'
+          this.refresh()
+        }}
+      ></gl-selector>
+      <div class="tools">
+        <gl-button
+          icon="undo"
+          hint="Undo"
+          .disabled=${!s.bank.previous.length}
+          @click=${() => {
+            s.history(true)
+            this.refresh()
+          }}
+        ></gl-button>
+        <gl-button
+          icon="redo"
+          hint="Redo"
+          .disabled=${!s.bank.next.length}
+          @click=${() => {
+            s.history(false)
+            this.refresh()
+          }}
+        ></gl-button>
+        <gl-button
+          icon="copy"
+          hint="Copy"
+          @click=${() => {
+            s.copied = { ...this.params }
+            this.requestUpdate()
+          }}
+        ></gl-button>
+        <gl-button
+          icon="paste"
+          hint="Paste"
+          .disabled=${!s.copied}
+          @click=${() => s.copied && this.patch(s.copied)}
+        ></gl-button>
+      </div>
+      <gl-meter labels></gl-meter>
+    </div>`
+  }
+  private save(e: SubmitEvent) {
+    e.preventDefault()
+    const input = (e.target as HTMLFormElement).querySelector('input')!
+    const name = input.value.trim()
+    if (!name || Object.hasOwn(factory, name) || this.session.presets.has(name)) {
+      input.setCustomValidity('Choose a unique preset name')
+      input.reportValidity()
+      return
+    }
+    this.session.presets.set(name, { ...this.params })
+    this.load(name)
+    this.persist()
+  }
+  private presets() {
+    const s = this.session
+    const option = (name: string) => html`<button @click=${() => this.load(name)}>${name}</button>`
+    return html`<div role="group" aria-label="Preset library" class="popup presets">
+      ${Object.keys(factory).map(option)}
+      <div class="user">
+        ${s.presets.size ? [...s.presets.keys()].map(option) : html`<button disabled>No user presets yet</button>`}
+      </div>
+      ${
+        this.saving
+          ? html`<form @submit=${this.save}>
+              <input
+                aria-label="Preset name"
+                placeholder="Preset name"
+                maxlength="24"
+                required
+                @input=${(e: Event) => (e.target as HTMLInputElement).setCustomValidity('')}
+              />
+              <button class="accent" type="submit">Save</button>
+            </form>`
+          : html`<button class="accent" @click=${() => (this.saving = true)}>
+              Save Preset...
+            </button>`
+      }
+      <button
+        @click=${() => {
+          s.defaults = { ...this.params }
+          this.close()
+          this.persist()
+        }}
+      >
+        Save current settings as default
+      </button>
+    </div>`
+  }
+  private sampleRate(key: 'online' | 'offline', vertical = false) {
+    const title = key === 'online' ? 'Online' : 'Offline'
+    return html`<div class="choice">
+      <span>${title}</span>
+      <gl-selector
+        .label=${title}
+        .options=${rates}
+        .value=${this[key]}
+        .vertical=${vertical}
+        @change=${(e: ValueEvent) => (this[key] = e.detail.value)}
+      ></gl-selector>
+    </div>`
+  }
+  private oversampling() {
+    return html`<div class="popup rates">
+      <div>Oversampling</div>
+      ${this.sampleRate('online', true)}${this.sampleRate('offline', true)}
+    </div>`
+  }
+  private section(key: 'ext' | 'compression' | 'clip', title: string) {
+    const p = this.params,
+      delta = p.delta === key
+    return html`<div class="title">
+      <button
+        class="small"
+        aria-label="Toggle ${title}"
+        aria-pressed=${p[key]}
+        @click=${() => this.patch({ [key]: !p[key], delta: delta ? '' : p.delta })}
+      >
+        <gl-icon name=${p[key] ? 'on' : 'off'}></gl-icon>
+      </button>
+      ${title}
+      <button
+        class="small delta"
+        aria-label="${title} Delta"
+        aria-pressed=${delta}
+        ?disabled=${!p[key]}
+        @click=${() => this.patch({ delta: delta ? '' : key })}
+      >
+        <gl-icon name="delta"></gl-icon>
+      </button>
+    </div>`
+  }
+  private knob(
+    key: keyof typeof limits | keyof typeof steps,
+    label: string,
+    enabled: boolean,
+    unit: string,
+  ) {
+    const p = this.params
+    const values = Object.hasOwn(steps, key) ? steps[key as keyof typeof steps] : undefined
+    const [min, max, step] = values ? [0, values.length - 1, 1] : limits[key as keyof typeof limits]
+    const val = p[key]
+    const readout =
+      key === 'range' && !val
+        ? 'Full'
+        : key === 'freq' && !val
+          ? 'Off'
+          : (key === 'threshold' ? val.toFixed(1) : val) + unit
+    return html`<gl-knob
+      .label=${label}
+      .min=${min}
+      .max=${max}
+      .step=${step}
+      .readout=${readout}
+      .disabled=${!enabled}
+      .value=${values ? values.indexOf(val) : val}
+      .ticks=${values?.length ?? 0}
+      .reset=${values ? values.indexOf(factory['Classic Glue'][key]) : factory['Classic Glue'][key]}
+      @input=${(e: CustomEvent<{ value: number }>) => this.patch({ [key]: values ? values[e.detail.value] : e.detail.value }, key)}
+    >
+    </gl-knob>`
+  }
+  private learn(index: number) {
+    const row = this.session.rows[index]
+    return html`<gl-button
+      compact
+      label="L"
+      hint="Learn ${names[index]}"
+      .active=${row.learn}
+      @click=${() => {
+        this.session.updateRow(index, { learn: !row.learn })
+        this.refresh()
+      }}
+    ></gl-button>`
+  }
+  private compressor() {
+    const p = this.params
+    const dial = this.knob.bind(this)
+    const knee = 10 + (100 - p.drive) * 0.26
+    const shape =
+      p.type === 'Hard'
+        ? `M0 70H${40 - knee * 0.8}L${40 + knee * 0.8} 10H80`
+        : p.type === 'Soft'
+          ? `M0 70C${40 + knee} 70 ${40 - knee} 10 80 10`
+          : `M0 80L${40 + knee} 10H80`
+    return html`<div class="controls">
+      <section>
+        ${this.section('ext', 'Ext in')}
+        <div>
+          Type<br /><gl-selector
+            label="Filter type"
+            vertical
+            .options=${filters}
+            .icons=${['lowpass', 'highpass', 'bandpass']}
+            .disabled=${!p.ext}
+            .value=${p.filter}
+            @change=${(e: ValueEvent) => this.patch({ filter: e.detail.value })}
+          ></gl-selector>
+        </div>
+        ${dial('lookahead', 'Lookahead', p.ext, ' ms')} ${dial('freq', 'Freq', p.ext, ' Hz')}
+      </section>
+      <section class="compression">
+        ${this.section('compression', 'Compression')}
+        ${dial('attack', 'Attack', p.compression, ' ms')}
+        ${dial('range', 'Range', p.compression, ' db')}
+        ${dial('ratio', 'Ratio', p.compression, ':1')}
+        ${dial('threshold', 'Threshold', p.compression, ' db')}
+        ${dial('release', 'Release', p.compression, ' s')}
+        <div class="makeup">${dial('makeup', 'Makeup', p.compression, ' db')}${this.learn(0)}</div>
+      </section>
+      <section class="meter">
+        <div>Meter</div>
+        <gl-gauge .reduction=${this.reduction} .range=${p.meter}></gl-gauge>
+        <div>
+          Range<br /><gl-selector
+            label="Meter range"
+            .options=${['12 db', '20 db', '40 db']}
+            .value=${p.meter + ' db'}
+            @change=${(e: ValueEvent) => this.patch({ meter: parseInt(e.detail.value) })}
+          ></gl-selector>
+        </div>
+        <div>
+          Gain reduction
+          <div class="readout">${this.reduction.toFixed(1)}<span>db</span></div>
+        </div>
+      </section>
+      <section>
+        ${this.section('clip', 'Clip')}
+        <div>
+          Type<br /><gl-selector
+            label="Clip type"
+            vertical
+            .value=${p.type}
+            .disabled=${!p.clip}
+            @change=${(e: ValueEvent) => this.patch({ type: e.detail.value })}
+          ></gl-selector>
+        </div>
+        <svg class="curve" role="img" aria-label="Clip response" viewBox="0 0 80 80">
+          <path d="M0 40H80 M40 0V80" stroke="var(--gl-auxiliary)" />
+          <path
+            d=${p.clip ? shape : 'M0 80L80 0'}
+            stroke="var(--gl-accent)"
+            fill="none"
+            stroke-width="2"
+          />
+        </svg>
+        ${dial('drive', 'Drive', p.clip, '%')}
+      </section>
+      <gl-out
+        .mix=${p.mix}
+        .volume=${p.volume}
+        .stereo=${p.stereo}
+        .bypassed=${p.bypassed}
+        @input=${(e: CustomEvent) => this.patch(e.detail, 'out')}
+      ></gl-out>
+    </div>`
+  }
+  private closeButton(label: string) {
+    return html`<button class="small close" aria-label="Close ${label}" @click=${this.close}>
+      <gl-icon name="close"></gl-icon>
+    </button>`
+  }
+  private adjust(key: Column, direction: number, index?: number) {
+    this.session.adjust(key, direction, index)
+    this.refresh()
+  }
+  private cell(key: Column, p: Params, i: number) {
+    const label = names[i] + ' ' + columns[key]
+    if (key === 'bypassed')
+      return html`<button
+        class="small"
+        aria-pressed=${!p.bypassed}
+        aria-label=${label}
+        @click=${() => this.adjust(key, 1, i)}
+      >
+        <gl-icon name=${p.bypassed ? 'off' : 'on'}></gl-icon>
+      </button>`
+    const button = html`<button
+      aria-label=${label}
+      title="Click to increase · Shift-click to decrease"
+      @click=${(e: MouseEvent) => this.adjust(key, e.shiftKey ? -1 : 1, i)}
+      @keydown=${(e: KeyboardEvent) => {
+        if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault()
+          this.adjust(key, ['ArrowDown', 'ArrowLeft'].includes(e.key) ? -1 : 1, i)
+        }
+      }}
+    >
+      ${format(p, key)}
+    </button>`
+    return key === 'makeup' ? html`<div class="learn">${button}${this.learn(i)}</div>` : button
+  }
+  private map() {
+    return html`<div class="map">
+      <div class="bar">
+        All instances<span class="count accent">4</span
+        ><span class="space"></span>${this.closeButton('Gluon Map')}
+      </div>
+      <div class="global">
+        <div class="grid">
+          <span>GLOBAL CONTROL</span>${fields.map(
+            (key) =>
+              html`<div class="arrows">
+                ${[-1, 1].map(
+                  (d) =>
+                    html`<button
+                      class="small"
+                      aria-label="${d === 1 ? 'Increase' : 'Decrease'} all ${columns[key]}"
+                      @click=${() => this.adjust(key, d)}
+                    >
+                      <gl-icon name="dropdown"></gl-icon>
+                    </button>`,
+                )}
+              </div>`,
+          )}
+        </div>
+        <div class="grid">
+          <span>Name</span>${fields.map((key) => html`<span>${columns[key]}</span>`)}<span
+            >In/Out</span
+          >
+        </div>
+      </div>
+      ${this.session.rows.map(
+        (row, i) =>
+          html`<div class="grid instance">
+            <span class=${i ? '' : 'accent'}>${names[i]}</span>
+            ${fields.map((key) => this.cell(key, row, i))}
+            <gl-meter></gl-meter>
+          </div>`,
+      )}
+    </div>`
+  }
+
+  private async copyInfo() {
+    const info = `Gluon UI · Web Components · ${this.theme} · ${this.scale}x · Online ${this.online} · Offline ${this.offline}`
+    try {
+      await navigator.clipboard.writeText(info)
+      this.status = 'Tech data copied.'
+    } catch {
+      this.status = 'Clipboard unavailable in this preview.'
+    }
+  }
+  private settings() {
+    const dark = this.theme.endsWith('dark')
+    return html`<div class="scrim" @click=${this.close}></div>
+      <div role="dialog" aria-modal="true" aria-label="Settings" class="dialog">
+        <div class="bar">Settings<span class="space"></span>${this.closeButton('Settings')}</div>
+        <div class="content">
+          <div class="group">
+            <div class="accent">Appearance</div>
+            <div class="choice">
+              Theme
+              <gl-selector
+                label="Theme"
+                class="theme"
+                .options=${['Dark', 'Light']}
+                .icons=${['dark-theme', 'light-theme']}
+                .value=${dark ? 'Dark' : 'Light'}
+                @change=${(e: ValueEvent) => this.setTheme((this.vintage ? 'vintage-' : 'classic-') + e.detail.value.toLowerCase())}
+              ></gl-selector>
+            </div>
+            <div class="choice">
+              Scale<gl-selector
+                label="Scale"
+                .options=${scales}
+                .value=${this.scale + 'x'}
+                @change=${(e: ValueEvent) => (this.scale = parseFloat(e.detail.value))}
+              ></gl-selector>
+            </div>
+            <div class="dim">Reopen plugin window if host keeps old size</div>
+          </div>
+          <hr />
+          <div class="group">
+            <div class="accent">Oversampling</div>
+            ${this.sampleRate('online')}${this.sampleRate('offline')}
+          </div>
+          <hr />
+          <div class="group">
+            <div class="accent">Updates</div>
+            <div class="between">
+              <gl-checkbox
+                .checked=${this.automatic}
+                @change=${(e: CustomEvent) => {
+                  this.automatic = e.detail.checked
+                  this.status = ''
+                }}
+              ></gl-checkbox>
+              <button class="primary" @click=${() => (this.status = 'Preview only. No data sent.')}>
+                Check now
+              </button>
+            </div>
+            <div class="dim">
+              Sends version and basic system info to nclear.pro. No personal data.
+            </div>
+            <div class="accent" role="status">
+              ${this.status || `Automatic checks are ${this.automatic ? 'on' : 'off'}.`}
+            </div>
+          </div>
+          <hr />
+          <div class="group">
+            <div class="accent">Support</div>
+            <div class="support">
+              <span>Gluon v1.2.1  © 2026 nclear</span>
+              <a
+                class="accent"
+                href="https://plugins.nclear.pro/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >plugins.nclear.pro</a
+              >
+              <span class="space"></span
+              ><gl-button label="Copy Tech-Data" icon="copy" @click=${this.copyInfo}></gl-button>
+            </div>
+          </div>
+        </div>
+      </div>`
+  }
+  render() {
+    const zoom = this.fit * this.scale
+    return html`<div class="window" style="width:${820 * zoom}px;height:${520 * zoom}px">
+      <div
+        class="panel ${this.vintage ? 'mono' : ''}"
+        style="transform:scale(${zoom})"
+        @keydown=${() => this.session.startGesture()}
+      >
+        <div ?inert=${this.screen === 'settings'}>
+          ${this.header()}
+          ${this.mapVisible ? this.map() : html`${this.toolbar()}${this.compressor()}`}
+          ${this.screen === 'presets' ? this.presets() : nothing}
+          ${this.screen === 'oversampling' ? this.oversampling() : nothing}
+        </div>
+        ${this.screen === 'settings' ? this.settings() : nothing}
+      </div>
+    </div>`
+  }
+}

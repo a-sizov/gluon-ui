@@ -24,7 +24,7 @@ const common = css`
     padding: 0;
     border-radius: var(--gl-radius-control);
   }
-  button:hover:not(:disabled) {
+  button:hover:not(:disabled):not(.selected):not([aria-pressed='true']) {
     background: var(--gl-auxiliary);
   }
   :focus-visible {
@@ -175,11 +175,13 @@ export class GlSelector extends LitElement {
   static properties = {
     label: {},
     options: { type: Array },
+    icons: { type: Array },
     value: {},
     vertical: { type: Boolean },
     disabled: { type: Boolean },
   }
   label = 'Type'
+  icons: string[] = []
   options = ['Lim', 'Soft', 'Hard']
   value = 'Hard'
   vertical = false
@@ -196,8 +198,8 @@ export class GlSelector extends LitElement {
         flex-direction: column;
       }
       button {
-        min-width: 60px;
-        height: 20px;
+        min-width: var(--item-width, 60px);
+        height: var(--item-height, 20px);
         padding: 0 5px;
       }
       button[aria-pressed='true'] {
@@ -216,14 +218,14 @@ export class GlSelector extends LitElement {
   render() {
     return html`<div role="group" aria-label=${this.label} class=${this.vertical ? 'vertical' : ''}>
       ${this.options.map(
-        (option) =>
+        (option, i) =>
           html`<button
             type="button"
             aria-pressed=${option === this.value}
             ?disabled=${this.disabled}
             @click=${() => this.select(option)}
           >
-            ${option}
+            ${option}${this.icons[i] ? html`<gl-icon .name=${this.icons[i]}></gl-icon>` : nothing}
           </button>`,
       )}
     </div>`
