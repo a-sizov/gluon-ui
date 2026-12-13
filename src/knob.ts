@@ -1,0 +1,182 @@
+import { LitElement, html, svg, css } from 'lit'
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js'
+import steppedBody from '../assets/vintage/knob-stepped.svg?raw'
+import vintageBody from '../assets/vintage/knob.svg?raw'
+import { angle, arc, clamp } from './geometry'
+
+export class GlKnob extends LitElement {
+  static properties = {
+    label: {},
+    unit: {},
+    value: { type: Number },
+    min: { type: Number },
+    max: { type: Number },
+    step: { type: Number },
+    reset: { type: Number },
+    bipolar: { type: Boolean },
+    disabled: { type: Boolean },
+    ticks: { type: Number },
+  }
+  label = 'Out Vol'
+  unit = ' dB'
+  value = 0
+  min = -12
+  max = 12
+  step = 0.1
+  reset = 0
+  bipolar = false
+  disabled = false
+  ticks = 0
+  private drag?: { id: number; y: number; raw: number }
+
+  static styles = css`
+    :host {
+      display: inline-block;
+      width: 100px;
+      font: var(--gl-font);
+      color: var(--gl-primary);
+      user-select: none;
+    }
+    .dial {
+      outline: none;
+      text-align: center;
+      cursor: ns-resize;
+      touch-action: none;
+      border-radius: var(--gl-radius-control);
+    }
+    .dial:focus-visible {
+      outline: 2px solid var(--gl-accent);
+    }
+    .dial[aria-disabled='true'] {
+      opacity: 0.4;
+      cursor: default;
+    }
+    .label {
+      height: 20px;
+      margin-bottom: -5px;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      overflow: visible;
+    }
+    .classic {
+      display: var(--gl-classic);
+    }
+    .vintage {
+      display: var(--gl-vintage);
+    }
+    text {
+      fill: currentColor;
+      opacity: var(--gl-opacity-primary);
+      font: var(--gl-font);
+    }
+    .dial:focus-visible text,
+    .dial:hover text {
+      opacity: 1;
+    }
+  `
+  private get current() {
+    return clamp(this.value, this.min, this.max)
+  }
+  private change(v: number) {
+    if (this.disabled || !(this.step > 0 && this.max > this.min)) return
+    const base = this.bipolar ? 0 : this.min
+    const snapped = base + Math.round((v - base) / this.step) * this.step
+    const next =
+      v >= this.max
+        ? this.max
+        : v <= this.min
+          ? this.min
+          : clamp(+snapped.toFixed(8), this.min, this.max)
+    if (next === this.current) return
+    this.value = next
+    this.dispatchEvent(
+      new CustomEvent('input', { detail: { value: next }, bubbles: true, composed: true }),
+    )
+  }
+  private start(e: PointerEvent) {
+    if (this.disabled || !e.isPrimary || e.button !== 0) return
+    const el = e.currentTarget as HTMLElement
+    el.focus({ preventScroll: true })
+    el.setPointerCapture(e.pointerId)
+    this.drag = { id: e.pointerId, y: e.clientY, raw: this.current }
+  }
+  private move(e: PointerEvent) {
+    const d = this.drag
+    if (!d || d.id !== e.pointerId) return
+    d.raw = clamp(
+      d.raw + ((d.y - e.clientY) * (this.max - this.min)) / (e.shiftKey ? 1600 : 160),
+      this.min,
+      this.max,
+    )
+    d.y = e.clientY
+    this.change(d.raw)
+  }
+  private key(e: KeyboardEvent) {
+    const delta = this.step * (e.shiftKey ? 10 : 1)
+    const v = this.current
+    const keys: Record<string, number> = {
+      ArrowRight: v + delta,
+      ArrowUp: v + delta,
+      ArrowLeft: v - delta,
+      ArrowDown: v - delta,
+      Home: this.min,
+      End: this.max,
+      Enter: this.reset,
+    }
+    if (Object.hasOwn(keys, e.key)) {
+      e.preventDefault()
+      this.change(keys[e.key])
+    }
+  }
+  private face(vintage: boolean) {
+    const width = vintage ? 2 : 5,
+      r = 30 - width / 2
+    const limit = !this.bipolar && (this.ticks === 3 || this.ticks === 4) ? 90 : 135
+    const rotation = (angle(this.current, this.min, this.max, this.bipolar) * limit) / 135
+    const start = this.bipolar && this.min < 0 && this.max > 0 ? 0 : -limit
+    const ticks = clamp(Math.round(this.ticks), 0, 24)
+    return svg`<g class=${vintage ? 'vintage' : 'classic'}>
+      <g fill="none" stroke-width=${width}>
+        <path d=${arc(-limit, limit, r)} stroke="var(--gl-auxiliary)" opacity=".66"/>
+        <path d=${arc(start, rotation, r)} stroke="var(--gl-accent)"/>
+      </g>
+      ${Array.from({ length: ticks }, (_, i) => svg`<path transform="rotate(${-limit + (i * 2 * limit) / Math.max(1, ticks - 1)} 50 35)" d="M50 1V3" stroke="currentColor" opacity=".66"/>`)}
+      <g transform="rotate(${rotation} 50 35)">
+        ${
+          vintage
+            ? svg`<g transform="translate(25 10)">${unsafeSVG(ticks ? steppedBody : vintageBody)}</g>`
+            : svg`<circle cx="50" cy="35" r="23" fill="currentColor"/>`
+        }
+        <path visibility=${vintage && ticks ? 'hidden' : 'visible'} d=${vintage ? 'M50 15V35' : 'M50 15V23'} stroke="var(--gl-background)" stroke-width="var(--gl-line)" stroke-linecap="round"/>
+      </g>
+    </g>`
+  }
+  render() {
+    const readout = (this.bipolar && this.current > 0 ? '+' : '') + this.current + this.unit
+    return html`<div
+      class="dial"
+      role="slider"
+      aria-label=${this.label}
+      aria-valuetext=${readout}
+      aria-orientation="vertical"
+      aria-valuenow=${this.current}
+      aria-valuemin=${this.min}
+      aria-valuemax=${this.max}
+      aria-disabled=${this.disabled}
+      tabindex=${this.disabled ? -1 : 0}
+      @keydown=${this.key}
+      @pointerdown=${this.start}
+      @pointermove=${this.move}
+      @lostpointercapture=${() => (this.drag = undefined)}
+      @dblclick=${() => this.change(this.reset)}
+    >
+      <div class="label">${this.label}</div>
+      <svg viewBox="0 0 100 80" aria-hidden="true">
+        ${this.face(false)}${this.face(true)}
+        <text x="50" y="74" text-anchor="middle">${readout}</text>
+      </svg>
+    </div>`
+  }
+}

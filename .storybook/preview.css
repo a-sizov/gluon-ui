@@ -1,0 +1,30 @@
+.stage {
+  background: var(--gl-base);
+  color: var(--gl-primary);
+  font: var(--gl-font);
+  min-height: 200px;
+  box-sizing: border-box;
+  display: grid;
+  overflow: auto;
+  align-items: center;
+  justify-items: safe center;
+  padding: 24px;
+}
+.stage.story {
+  min-height: 100vh;
+}
+@media (max-height: 540px) {
+  .stage.story {
+    padding: 8px;
+  }
+}
+.sample {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+  padding: 30px;
+  background: var(--gl-background);
+  border-radius: var(--gl-radius-window);
+}

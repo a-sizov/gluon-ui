@@ -1,0 +1,65 @@
+.plugin {
+  background: var(--gl-base);
+  padding: 10px;
+  border-radius: var(--gl-radius-window);
+}
+.plugin header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 5px;
+}
+.plugin .spacer {
+  flex: 1;
+}
+.plugin gl-meter {
+  width: 120px;
+  margin-right: 5px;
+}
+.plugin .strip {
+  display: flex;
+  background: var(--gl-background);
+  border-radius: var(--gl-radius-control);
+  outline: 1px solid var(--gl-auxiliary);
+  overflow: hidden;
+}
+.plugin section {
+  display: grid;
+  width: 220px;
+  height: 420px;
+  grid-template-columns: 100px 100px;
+  grid-template-rows: 20px repeat(3, 100px);
+  row-gap: 20px;
+  padding: 10px;
+  box-sizing: border-box;
+  border-right: 1px solid var(--gl-auxiliary);
+  text-align: center;
+}
+.plugin .title {
+  grid-column: 1/-1;
+  position: relative;
+}
+.plugin .title gl-button {
+  position: absolute;
+  left: 0;
+}
+.plugin .gauge {
+  grid-template-columns: 1fr;
+  grid-template-rows: 20px 120px 110px auto;
+  row-gap: 10px;
+  justify-items: center;
+}
+.plugin .gauge gl-selector {
+  margin-top: 5px;
+}
+.plugin .readout {
+  font-size: var(--gl-typography-readout-size);
+  line-height: var(--gl-typography-readout-line-height);
+  font-weight: var(--gl-typography-readout-style);
+  margin-top: 10px;
+}
+.plugin .readout span {
+  font: var(--gl-font);
+  opacity: var(--gl-opacity-primary);
+  margin-left: 4px;
+}
