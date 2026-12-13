@@ -102,6 +102,16 @@ try {
     await open('gluon-screens--compressor', theme)
     await click('Presets')
     await screen('presets')
+    assert.deepEqual(
+      await p
+        .locator('.preset, .presets')
+        .evaluateAll((nodes) => nodes.map((el) => el.offsetWidth)),
+      [230, 230],
+    )
+    assert.equal(
+      await button('Save settings as default').evaluate((el) => el.scrollWidth <= el.clientWidth),
+      true,
+    )
     await click('Drum Punch')
     await screen('compressor')
     assert.equal(await textValue('Attack'), '30 ms')
@@ -132,6 +142,12 @@ try {
     ])
     await button('CURRENT Mix').press('ArrowUp')
     await click('CURRENT Out')
+    for (const name of ['CURRENT Mix', 'CURRENT F.type', 'CURRENT Ext', 'Learn CURRENT']) {
+      assert.ok(await button(name).isDisabled(), name)
+    }
+    await click('Decrease all Mix')
+    assert.equal(await button('CURRENT Mix').innerText(), '100')
+    assert.equal(await button('2-Addictive Drums 2 Mix').innerText(), '98')
     await click('Settings')
     await screen('settings')
     const dialog = p.getByRole('dialog')
@@ -152,7 +168,11 @@ try {
     assert.equal(await textValue('Mix'), '100%')
     assert.equal(await textValue('Threshold'), '-18.0 db')
     assert.equal(await button('Output enabled').getAttribute('aria-pressed'), 'false')
+    assert.equal(await p.locator('.controls section button:enabled').count(), 0)
+    assert.equal(await p.locator('.controls [role=slider][aria-disabled=true]').count(), 12)
+    assert.equal(await p.locator('.curve').getAttribute('aria-disabled'), 'true')
     await click('Output enabled')
+    assert.equal(await p.locator('.controls [role=slider][aria-disabled=true]').count(), 0)
     await click('Settings')
     await p.locator('.scrim').click({ position: { x: 12, y: 12 } })
     await screen('map')
@@ -212,6 +232,47 @@ try {
     'rgb(77, 96, 128)',
   )
   await p.keyboard.press('Escape')
+  for (const [scale, labels] of [
+    [40, [0, 8, 16, 24, 32, 40]],
+    [20, [0, 4, 8, 12, 16, 20]],
+    [12, [0, 2, 4, 6, 8, 10, 12]],
+  ]) {
+    await click(scale + ' db')
+    assert.deepEqual((await p.locator('gl-gauge text').allTextContents()).map(Number), labels)
+    assert.equal(await p.locator('gl-gauge path').count(), scale === 12 ? 31 : 21)
+  }
+  await caption('Range', '10')
+  assert.equal(await p.locator('gl-gauge path[stroke-width="8"]').count(), 1)
+  await slider('Range').dblclick()
+  assert.equal(await p.locator('gl-gauge path[stroke-width="8"]').count(), 0)
+  await slider('Freq').press('End')
+  assert.equal(await textValue('Freq'), '20000 Hz')
+  await slider('Freq').press('Home')
+  assert.equal(await textValue('Freq'), 'Off')
+  await caption('Freq', '14321 Hz')
+  await click('Toggle Compression')
+  assert.ok(await button('Learn CURRENT').isDisabled())
+  await click('Gluon map')
+  assert.ok(await button('Learn CURRENT').isDisabled())
+  assert.equal(await button('CURRENT Freq').innerText(), '14321')
+  await button('CURRENT Freq').dblclick()
+  await enter('21000')
+  assert.equal(await button('CURRENT Freq').innerText(), '20000')
+  await click('Close Gluon Map')
+  await click('Output enabled')
+  await click('Output enabled')
+  assert.ok(await button('Learn CURRENT').isDisabled())
+  assert.equal(await textValue('Freq'), '20000 Hz')
+  await click('Toggle Compression')
+  assert.ok(await button('Learn CURRENT').isEnabled())
+  for (const type of ['Soft', 'Hard']) {
+    await click(type)
+    await slider('Drive').press('Home')
+    assert.equal(await p.locator('.curve path').last().getAttribute('d'), 'M0 70L80 10')
+    await slider('Drive').press('End')
+    assert.notEqual(await p.locator('.curve path').last().getAttribute('d'), 'M0 70L80 10')
+  }
+  console.log('Meter scale and compression band, Freq, Learn, Drive and bypass restoration passed')
   const drive = slider('Drive')
   await drag(drive, -16)
   assert.equal(await textValue('Drive'), '90.0%')

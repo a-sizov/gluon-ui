@@ -44,7 +44,7 @@ export const limits = {
   makeup: [0, 24, 0.1],
   mix: [0, 100, 1],
   stereo: [0, 100, 1],
-  freq: [0, 500, 5],
+  freq: [0, 20000, 1],
   drive: [0, 100, 0.1],
   limiterRelease: [1, 1001, 1],
 }
@@ -180,6 +180,7 @@ export class Session {
   }
   adjust(key: Column, direction: number, index?: number) {
     this.rows.forEach((row, i) => {
+      if (row.bypassed && key !== 'bypassed') return
       if (index === undefined || i === index) {
         const change = increment(row, key, direction)
         if (index === undefined && key === 'ext') change.ext = direction > 0

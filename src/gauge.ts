@@ -2,9 +2,14 @@ import { LitElement, html, css, svg } from 'lit'
 import { clamp } from './geometry'
 
 export class GlGauge extends LitElement {
-  static properties = { reduction: { type: Number }, range: { type: Number } }
+  static properties = {
+    reduction: { type: Number },
+    range: { type: Number },
+    compressionRange: { type: Number },
+  }
   reduction = 0
   range = 40
+  compressionRange = 0
   static styles = css`
     :host {
       display: inline-block;
@@ -26,9 +31,30 @@ export class GlGauge extends LitElement {
     }
   `
   render() {
+    const twelve = this.range === 12
+    const labels = twelve
+      ? [
+          [15, 70],
+          [30, 45],
+          [59, 27],
+          [90, 20],
+          [121, 27],
+          [150, 45],
+          [165, 70],
+        ]
+      : [
+          [15, 70],
+          [38, 39],
+          [71, 20],
+          [110, 20],
+          [142, 39],
+          [165, 70],
+        ]
+    const subdivisions = twelve ? 5 : 4
+    const ticks = (labels.length - 1) * subdivisions
     const fraction = clamp(this.reduction / this.range, 0, 1)
     const xy = (i: number, r: number) => {
-      const a = ((-68 + i * 136) * Math.PI) / 180
+      const a = ((-67.5 + i * 135) * Math.PI) / 180
       return [90 + r * Math.sin(a), 100 - r * Math.cos(a)]
     }
     const [x, y] = xy(fraction, 70)
@@ -37,18 +63,21 @@ export class GlGauge extends LitElement {
       role="img"
       aria-label="Gain reduction ${this.reduction} dB"
     >
-      <path
-        d="M${xy(0.2, 66)} A66 66 0 0 1 ${xy(1, 66)}"
+      ${
+        this.compressionRange > 0 && this.compressionRange < this.range
+          ? svg`<path
+        d="M${xy(this.compressionRange / this.range, 66)} A66 66 0 0 1 ${xy(1, 66)}"
         stroke="var(--gl-auxiliary)"
         fill="none"
         stroke-width="8"
-      />
-      ${Array.from({ length: 21 }, (_, i) => {
-        const [tx, ty] = xy(i / 20, 81),
-          major = i % 4 === 0
-        return svg`<path d="M${xy(i / 20, 70)} L${xy(i / 20, major ? 62 : 68)}" stroke="currentColor"/>
-          ${major ? svg`<text x=${tx} y=${ty}>${+((i * this.range) / 20).toFixed(1)}</text>` : ''}`
+      />`
+          : ''
+      }
+      ${Array.from({ length: ticks + 1 }, (_, i) => {
+        const major = i % subdivisions === 0
+        return svg`<path d="M${xy(i / ticks, 70)} L${xy(i / ticks, major ? 62 : 68)}" stroke="currentColor"/>`
       })}
+      ${labels.map(([tx, ty], i) => svg`<text x=${tx} y=${ty}>${(i * this.range) / (labels.length - 1)}</text>`)}
       <line
         x1="90"
         y1="100"

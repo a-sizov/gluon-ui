@@ -3,6 +3,7 @@ import { NumberInteraction, numericStyles, parseNumber, snap } from './numeric'
 
 export class GlMapValue extends LitElement {
   static properties = {
+    disabled: { type: Boolean },
     label: {},
     readout: {},
     value: { type: Number },
@@ -12,6 +13,7 @@ export class GlMapValue extends LitElement {
     values: { attribute: false },
     aliases: { attribute: false },
   }
+  disabled = false
   label = ''
   readout = ''
   value = 0
@@ -45,7 +47,11 @@ export class GlMapValue extends LitElement {
         color: inherit;
         font: inherit;
       }
-      button:hover,
+      button:disabled {
+        cursor: default;
+        opacity: var(--gl-opacity-secondary);
+      }
+      button:hover:enabled,
       button:focus-visible {
         background: var(--gl-auxiliary);
         outline: none;
@@ -56,6 +62,7 @@ export class GlMapValue extends LitElement {
     return this.values ? this.values.indexOf(this.value) : this.value
   }
   private change(v: number) {
+    if (this.disabled) return
     const n = snap(v, this.min, this.max, this.step)
     const value = this.values ? this.values[n] : n
     if (this.value === value || !Number.isFinite(value)) return
@@ -65,6 +72,7 @@ export class GlMapValue extends LitElement {
     )
   }
   private edit() {
+    if (this.disabled) return
     this.interaction.edit(this.label, String(this.value), (text) => {
       const v = parseNumber(text, this.values, this.aliases)
       if (v !== null) this.change(v)
@@ -89,9 +97,10 @@ export class GlMapValue extends LitElement {
   render() {
     if (this.interaction.editing) return this.interaction.render()
     return html`<button
+      ?disabled=${this.disabled}
       aria-label=${this.label}
       title="Drag up or down · Double-click to enter a value"
-      @pointerdown=${(e: PointerEvent) => this.interaction.start(e, this.position)}
+      @pointerdown=${(e: PointerEvent) => !this.disabled && this.interaction.start(e, this.position)}
       @pointermove=${(e: PointerEvent) => this.interaction.move(e, this.min, this.max, (v) => this.change(v))}
       @lostpointercapture=${() => this.interaction.stop()}
       @dblclick=${this.edit}

@@ -33,7 +33,6 @@ export const panelStyles = css`
     --columns: 136px 46px 44px 48px 54px 46px 96px 42px 42px 44px 48px 42px 42px 68px;
   }
   .mono {
-    --preset: 270px;
     --map: 105px;
     --columns: 152px 44px 42px 49px 56px 44px 94px 40px 40px 40px 49px 40px 40px 68px;
   }
@@ -286,7 +285,10 @@ export const panelStyles = css`
   .curve[aria-disabled='true'] {
     opacity: var(--gl-opacity-secondary);
   }
-  .clip:has(.delta:disabled) .type-label {
+  section:has(.delta:disabled) .type-label,
+  section[aria-disabled='true'] .title span,
+  .meter[aria-disabled='true'] > :not(.meter-range),
+  .meter[aria-disabled='true'] .meter-range span {
     opacity: var(--gl-opacity-secondary);
   }
   .learn gl-map-value {
