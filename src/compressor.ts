@@ -36,6 +36,7 @@ export class GlCompressor extends LitElement {
     theme: { attribute: 'data-gluon', reflect: true },
     scale: { type: Number },
     gainReduction: { type: Number },
+    levels: { attribute: false },
     online: {},
     offline: {},
     automatic: { type: Boolean },
@@ -46,6 +47,7 @@ export class GlCompressor extends LitElement {
   screen: Screen = 'compressor'
   theme = 'classic-dark'
   gainReduction = 0
+  levels: { input: number; output: number }[] = []
   scale = 1
   online = '4x'
   offline = '8x'
@@ -75,7 +77,9 @@ export class GlCompressor extends LitElement {
   }
   private get reduction() {
     const p = this.params
-    return p.bypassed || !p.compression ? 0 : Math.max(0, this.gainReduction)
+    return p.bypassed || !p.compression
+      ? 0
+      : Math.min(p.range === FULL_RANGE ? Infinity : p.range, Math.max(0, this.gainReduction))
   }
 
   connectedCallback() {
@@ -95,8 +99,13 @@ export class GlCompressor extends LitElement {
     try {
       const data = JSON.parse(localStorage.getItem(storeKey) ?? 'null')
       if (data) {
-        this.session.presets = new Map(data.presets)
-        this.session.defaults = data.defaults
+        this.session.presets = new Map(
+          data.presets.map(([name, params]: [string, Params]) => [
+            name,
+            { ...params, bias: params.bias ?? 0 },
+          ]),
+        )
+        this.session.defaults = { bias: 0, ...data.defaults }
         this.requestUpdate()
       } else {
         const old = JSON.parse(localStorage.getItem('gluon.userPresets.v1') ?? 'null')
@@ -196,6 +205,24 @@ export class GlCompressor extends LitElement {
     const rateOpen = this.screen === 'oversampling'
     return html`<header class="top">
       <gl-logo></gl-logo>
+      <span class="space"></span>
+      ${
+        this.vintage
+          ? html`<gl-knob
+              small
+              .light=${this.theme.endsWith('light')}
+              label="Bias"
+              unit="%"
+              min="0"
+              max="100"
+              step="1"
+              .value=${this.params.bias}
+              .reset=${this.session.current.baseline.bias}
+              .disabled=${this.params.bypassed}
+              @input=${(e: CustomEvent<{ value: number }>) => this.patch({ bias: e.detail.value }, 'bias')}
+            ></gl-knob>`
+          : nothing
+      }
       <button
         class="vintage"
         aria-pressed=${this.vintage}
@@ -203,7 +230,6 @@ export class GlCompressor extends LitElement {
       >
         <gl-icon name="diode"></gl-icon>Vintage mode
       </button>
-      <span class="space"></span>
       <button
         class="trigger rate accent"
         aria-label="Oversampling"
@@ -248,6 +274,15 @@ export class GlCompressor extends LitElement {
     this.session.apply(params, name)
     this.go(this.mapVisible ? 'map' : 'compressor')
     this.refresh()
+  }
+  private meter(i: number) {
+    const row = this.session.rows[i]
+    const levels = this.levels[i]
+    return html`<gl-meter
+      ?labels=${!this.mapVisible}
+      .input=${levels?.input ?? 0}
+      .output=${row.bypassed ? 0 : (levels?.output ?? 0)}
+    ></gl-meter>`
   }
   private toolbar() {
     const s = this.session
@@ -312,7 +347,7 @@ export class GlCompressor extends LitElement {
           }}
         ></gl-button>
       </div>
-      <gl-meter labels></gl-meter>
+      ${this.meter(0)}
     </div>`
   }
   private save(e: SubmitEvent) {
@@ -670,8 +705,7 @@ export class GlCompressor extends LitElement {
         (row, i) =>
           html`<div class="grid instance">
             <span class=${i ? '' : 'accent'}>${names[i]}</span>
-            ${fields.map((key) => this.cell(key, row, i))}
-            <gl-meter></gl-meter>
+            ${fields.map((key) => this.cell(key, row, i))} ${this.meter(i)}
           </div>`,
       )}
     </div>`

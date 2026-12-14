@@ -2,6 +2,7 @@
 <html lang="en">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
   <title>Gluon · Compressor</title>
   <link rel="stylesheet" href="../dist/gluon-ui.css" />
   <style>
@@ -14,12 +15,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
   </style>
-  <gl-compressor></gl-compressor>
-  <script>
-    // Demo only. A plugin host would supply the measured MakeUp in dB.
-    document.querySelector('gl-compressor').addEventListener('learn-finish', (event) => {
-      event.detail.makeup = 6.3
-    })
-  </script>
+  <gl-preview><gl-compressor></gl-compressor></gl-preview>
   <script type="module" src="../dist/gluon-ui.js"></script>
+  <script type="module" src="./preview/window.js"></script>
 </html>

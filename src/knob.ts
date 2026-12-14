@@ -1,5 +1,7 @@
 import { LitElement, html, svg, css } from 'lit'
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js'
+import smallDark from '../assets/vintage/bias-dark.svg'
+import smallLight from '../assets/vintage/bias-light.svg'
 import steppedBody from '../assets/vintage/knob-stepped.svg?raw'
 import vintageBody from '../assets/vintage/knob.svg?raw'
 import { NumberInteraction, numericStyles, parseNumber, snap } from './numeric'
@@ -20,6 +22,8 @@ export class GlKnob extends LitElement {
     bipolar: { type: Boolean },
     disabled: { type: Boolean },
     ticks: { type: Number },
+    small: { type: Boolean, reflect: true },
+    light: { type: Boolean },
   }
   values?: number[]
   aliases?: Record<string, number>
@@ -34,6 +38,8 @@ export class GlKnob extends LitElement {
   bipolar = false
   disabled = false
   ticks = 0
+  small = false
+  light = false
   private interaction = new NumberInteraction(this)
 
   static styles = [
@@ -47,6 +53,32 @@ export class GlKnob extends LitElement {
         font: var(--gl-font);
         color: var(--gl-primary);
         user-select: none;
+      }
+      :host([small]) {
+        width: 69px;
+      }
+      :host([small]) .dial {
+        display: grid;
+        grid-template-columns: 29px 30px;
+        column-gap: 10px;
+        grid-template-rows: 15px 15px;
+        align-items: center;
+        text-align: right;
+      }
+      :host([small]) .readout {
+        grid-area: 2/1;
+        position: static;
+      }
+      :host([small]) svg {
+        grid-area: 1/2/3/3;
+        width: 32px;
+        height: 32px;
+        margin: 2px 0 0 -1px;
+      }
+      :host([small]) input.number {
+        left: -9px;
+        bottom: -2px;
+        width: 40px;
       }
       .dial {
         outline: none;
@@ -128,7 +160,7 @@ export class GlKnob extends LitElement {
     if (this.disabled) return
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
     const y = (e.clientY - rect.top) / rect.height
-    if (y < 0.2 || y >= 0.8) this.edit()
+    if (this.small ? (e.clientX - rect.left) / rect.width < 0.5 : y < 0.2 || y >= 0.8) this.edit()
     else this.change(this.reset)
   }
   private key(e: KeyboardEvent) {
@@ -152,6 +184,16 @@ export class GlKnob extends LitElement {
       e.preventDefault()
       this.change(keys[e.key])
     }
+  }
+  private smallFace() {
+    const rotation = angle(this.current, this.min, this.max, false)
+    return svg`<svg viewBox="0 0 32 32" aria-hidden="true">
+      <g transform="translate(-34 -19)" fill="none" stroke-width="2">
+        <path d=${arc(-135, 135, 15)} stroke="var(--gl-auxiliary)" opacity=".33"/>
+        <path d=${arc(-135, rotation, 15)} stroke="var(--gl-accent)"/>
+      </g>
+      <image x="4" y="4" width="24" height="24" href=${this.light ? smallLight : smallDark} transform="rotate(${rotation} 16 16)" />
+    </svg>`
   }
   private face(vintage: boolean) {
     const width = vintage ? 2 : 5,
@@ -197,7 +239,7 @@ export class GlKnob extends LitElement {
         @dblclick=${this.doubleClick}
       >
         <div class="label">${this.label}</div>
-        <svg viewBox="0 0 100 80" aria-hidden="true">${this.face(false)}${this.face(true)}</svg>
+        ${this.small ? this.smallFace() : svg`<svg viewBox="0 0 100 80" aria-hidden="true">${this.face(false)}${this.face(true)}</svg>`}
         <span class="readout">${this.interaction.editing ? '' : readout}</span>
       </div>
       ${this.interaction.render()}`

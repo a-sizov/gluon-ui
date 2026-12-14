@@ -10,6 +10,7 @@ export const FULL_RANGE = 40.1
 export const LEARN_DURATION_MS = 10_000
 export const initial = {
   ext: true,
+  bias: 0,
   filter: 'LP',
   lookahead: 0,
   freq: 0,
@@ -46,6 +47,7 @@ export const limits = {
   makeup: [0, 24, 0.1],
   mix: [0, 100, 1],
   stereo: [0, 100, 1],
+  bias: [0, 100, 1],
   freq: [0, 20000, 1],
   drive: [0, 100, 0.1],
   limiterRelease: [1, 1001, 1],

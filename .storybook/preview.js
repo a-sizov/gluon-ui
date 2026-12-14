@@ -3,6 +3,7 @@ import '../src/index.ts'
 import './preview.css'
 export default {
   globalTypes: {
+    playing: { description: 'Play demo audio' },
     theme: {
       description: 'Gluon appearance',
       toolbar: {
@@ -15,7 +16,7 @@ export default {
       },
     },
   },
-  initialGlobals: { theme: 'classic-dark' },
+  initialGlobals: { playing: false, theme: 'classic-dark' },
   parameters: {
     layout: 'fullscreen',
     controls: { expanded: true },

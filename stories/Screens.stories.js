@@ -1,3 +1,4 @@
+import '../example/preview/window.js'
 import { html } from 'lit'
 import { useGlobals } from 'storybook/preview-api'
 import { keyed } from 'lit/directives/keyed.js'
@@ -11,17 +12,16 @@ export default {
     actions: { disable: true },
   },
   render: function Render(_, context) {
-    const [{ theme }, setGlobals] = useGlobals()
+    const [{ theme, playing }, setGlobals] = useGlobals()
     return keyed(
       context.id,
-      html`<gl-compressor
-        .theme=${theme}
-        .screen=${context.parameters.entry}
-        @learn-finish=${(e) => {
-          e.detail.makeup = 6.3
-        }}
-        @theme-change=${(e) => setGlobals(e.detail)}
-      ></gl-compressor>`,
+      html`<gl-preview ?managed=${window.parent !== window} ?playing=${playing}>
+        <gl-compressor
+          .theme=${theme}
+          .screen=${context.parameters.entry}
+          @theme-change=${(e) => setGlobals(e.detail)}
+        ></gl-compressor>
+      </gl-preview>`,
     )
   },
 }

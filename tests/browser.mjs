@@ -471,6 +471,72 @@ try {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390)
   console.log('Standalone entry, preset persistence and narrow viewport passed')
 
+  await p.setViewportSize({ width: 1320, height: 800 })
+  await p.goto(url + '?path=/story/gluon-screens--compressor')
+  const canvas = p.frameLocator('#storybook-preview-iframe')
+  const plugin = canvas.locator('gl-compressor')
+  const inside = (name) => canvas.getByRole('button', { name, exact: true })
+  await plugin.waitFor({ timeout: 15000 })
+  assert.equal(await canvas.locator('gl-preview main').evaluate((el) => el.offsetHeight), 552)
+  assert.equal(
+    await canvas.locator('.panel').evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
+    '0px',
+  )
+  const bias = canvas.getByRole('slider', { name: 'Bias' })
+  assert.equal(await bias.count(), 0)
+  await inside('Vintage mode').click()
+  assert.equal(await inside('Vintage mode').getAttribute('aria-pressed'), 'true')
+  assert.equal(await bias.getAttribute('aria-valuetext'), '0%')
+  assert.equal(await bias.evaluate((el) => el.offsetWidth), 69)
+  await bias.press('End')
+  assert.equal(await bias.getAttribute('aria-valuetext'), '100%')
+  await bias.dblclick({ position: { x: 50, y: 15 } })
+  assert.equal(await bias.getAttribute('aria-valuetext'), '0%')
+  await bias.dblclick({ position: { x: 10, y: 15 } })
+  await canvas.getByRole('textbox').fill('37')
+  await canvas.getByRole('textbox').press('Enter')
+  await inside('Vintage mode').click()
+  await inside('Vintage mode').click()
+  assert.equal(await bias.getAttribute('aria-valuetext'), '37%')
+  await canvas.getByRole('slider', { name: 'Threshold' }).press('Home')
+  const rd = canvas.getByRole('slider', { name: 'Range', exact: true })
+  await rd.press('F2')
+  await canvas.getByRole('textbox').fill('10')
+  await canvas.getByRole('textbox').press('Enter')
+  await click('Play')
+  await canvas.locator('gl-preview[playing]').waitFor()
+  const samples = async () =>
+    plugin.evaluate(async (el) => {
+      const a = []
+      for (let i = 0; i < 12; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 45))
+        const m = el.shadowRoot.querySelector('gl-meter')
+        a.push([m.input, m.output, el.shadowRoot.querySelector('gl-gauge').reduction])
+      }
+      return a
+    })
+  const live = await samples()
+  assert.ok(new Set(live.map((a) => a[0])).size > 1)
+  assert.ok(live.some(([input, output, gr]) => input > 0 && output > 0 && gr.toFixed(1) === '10.0'))
+  assert.ok(live.every((a) => a[2] <= 10))
+  await inside('Output enabled').click()
+  assert.ok((await samples()).every(([input, output, gr]) => input > 0 && output === 0 && gr === 0))
+  await inside('Gluon map').click()
+  assert.ok(
+    await canvas
+      .locator('.instance gl-meter')
+      .evaluateAll((nodes) => nodes[0].output === 0 && nodes[1].output > 0),
+  )
+  await click('Stop')
+  await canvas.locator('gl-preview[playing]').waitFor({ state: 'detached' })
+  assert.ok(
+    await canvas
+      .locator('.instance gl-meter')
+      .evaluateAll((nodes) => nodes.every((m) => !m.input && !m.output)),
+  )
+  console.log(
+    'Storybook Play, live metering, Out mute, Range cap, Bias and window presentation passed',
+  )
   assert.deepEqual(errors, [])
   console.log('Themes, icons, meter sizing, keyboard, drag, reset, selector and bypass passed')
 } finally {

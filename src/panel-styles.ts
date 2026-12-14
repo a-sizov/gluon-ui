@@ -108,6 +108,16 @@ export const panelStyles = css`
     height: 40px;
     padding-bottom: 10px;
   }
+  .top .vintage {
+    width: 115px;
+    margin-right: 10px;
+  }
+  .mono .top .vintage {
+    width: 127px;
+  }
+  .top gl-knob[small] {
+    margin-right: 10px;
+  }
   .top gl-logo {
     margin-right: 10px;
   }
