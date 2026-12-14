@@ -219,8 +219,11 @@ export class GlKnob extends LitElement {
     </g>`
   }
   render() {
-    const readout =
-      this.readout || (this.bipolar && this.current > 0 ? '+' : '') + this.current + this.unit
+    const [mantissa, exponent = '0'] = String(this.step).split('e')
+    const digits = Math.min(100, (mantissa.split('.')[1]?.length ?? 0) - Number(exponent))
+    const valueText = digits > 0 ? this.current.toFixed(digits) : String(this.current)
+    const sign = this.bipolar && this.current > 0 ? '+' : ''
+    const readout = this.readout || sign + valueText + this.unit
     return html`<div
         class="dial"
         role="slider"

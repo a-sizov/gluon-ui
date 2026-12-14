@@ -131,6 +131,15 @@ try {
   await p.mouse.move(x + 50, y + 10, { steps: 10 })
   await p.mouse.up()
   await value(6)
+  await knob.press('F2')
+  const knobInput = p.getByRole('textbox', { name: 'Out Vol' })
+  await knobInput.fill('2.9')
+  await knobInput.press('Enter')
+  for (const [i, text] of ['+2.9 dB', '+3.0 dB', '+3.1 dB'].entries()) {
+    if (i > 0) await knob.press('ArrowRight')
+    await knob.locator('.readout').getByText(text, { exact: true }).waitFor()
+    assert.equal(await knob.getAttribute('aria-valuetext'), text)
+  }
   await open('gluon-screens--compressor')
   await p.getByRole('button', { name: 'Vintage mode' }).click()
   await p.locator('.stage[data-gluon="vintage-dark"]').waitFor()
