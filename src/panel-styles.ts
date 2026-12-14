@@ -357,7 +357,7 @@ export const panelStyles = css`
     opacity: var(--gl-opacity-secondary);
   }
   .learn {
-    gap: 5px;
+    padding-right: 5px;
   }
   .learn gl-map-value {
     width: 50px;
