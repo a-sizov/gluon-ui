@@ -108,11 +108,11 @@ try {
   for (const theme of ['classic-dark', 'classic-light', 'vintage-dark', 'vintage-light']) {
     await open('gluon-screens--compressor', theme)
     const buttons = await p.locator('.top .buttons').evaluate((group) => {
-      const [mode, rate] = group.children
+      const [mode, map] = group.children
       return [
         group.offsetWidth,
         mode.offsetWidth,
-        rate.getBoundingClientRect().left - mode.getBoundingClientRect().right,
+        map.getBoundingClientRect().left - mode.getBoundingClientRect().right,
       ]
     })
     assert.deepEqual(buttons, theme.startsWith('vintage') ? [322, 127, 0] : [304, 115, 0])
@@ -205,7 +205,7 @@ try {
         .locator('.instance gl-meter .track')
         .first()
         .evaluate((el) => [el.offsetWidth, el.offsetHeight]),
-      [54, 6],
+      [58, 6],
     )
     await click('Gluon map')
     await click('Oversampling')

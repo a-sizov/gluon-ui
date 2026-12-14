@@ -17,7 +17,7 @@
   --gl-primary-inverted: #11181C;
   --gl-typography-family: "Roboto Variable";
   --gl-typography-style: 600;
-  --gl-typography-readout-style: 600;
+  --gl-typography-readout-style: 400;
   --gl-typography-body-size: 12px;
   --gl-typography-body-line-height: 20px;
   --gl-typography-readout-size: 50px;
@@ -35,9 +35,14 @@
   --gl-spacing-dropdown-outer-x: 0px;
   --gl-spacing-dropdown-outer-y: 0px;
   --gl-spacing-dropdown-inner-x: 10px;
+  --gl-typography-caption-size: 11px;
+  --gl-typography-caption-line-height: 15px;
+  --gl-typography-body-style: 600;
+  --gl-typography-caption-style: 400;
   --gl-classic: inline-block;
   --gl-vintage: none;
-  --gl-font: var(--gl-typography-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;
+  --gl-caption-font: var(--gl-typography-caption-style) var(--gl-typography-caption-size)/var(--gl-typography-caption-line-height) var(--gl-typography-family), sans-serif;
+  --gl-font: var(--gl-typography-body-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;
 }
 [data-gluon="classic-light"] {
   --gl-base: #EBEFF1;
@@ -57,7 +62,7 @@
   --gl-primary-inverted: #F7FAFB;
   --gl-typography-family: "Roboto Variable";
   --gl-typography-style: 600;
-  --gl-typography-readout-style: 600;
+  --gl-typography-readout-style: 400;
   --gl-typography-body-size: 12px;
   --gl-typography-body-line-height: 20px;
   --gl-typography-readout-size: 50px;
@@ -75,9 +80,14 @@
   --gl-spacing-dropdown-outer-x: 0px;
   --gl-spacing-dropdown-outer-y: 0px;
   --gl-spacing-dropdown-inner-x: 10px;
+  --gl-typography-caption-size: 11px;
+  --gl-typography-caption-line-height: 15px;
+  --gl-typography-body-style: 600;
+  --gl-typography-caption-style: 400;
   --gl-classic: inline-block;
   --gl-vintage: none;
-  --gl-font: var(--gl-typography-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;
+  --gl-caption-font: var(--gl-typography-caption-style) var(--gl-typography-caption-size)/var(--gl-typography-caption-line-height) var(--gl-typography-family), sans-serif;
+  --gl-font: var(--gl-typography-body-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;
 }
 [data-gluon="vintage-dark"] {
   --gl-base: #000000;
@@ -109,15 +119,20 @@
   --gl-radius-window: 0px;
   --gl-radius-checkbox: 0px;
   --gl-radius-chamfer: true;
-  --gl-brand-glu: #4D6080;
+  --gl-brand-glu: #C81C1C;
   --gl-border-classic: 0px;
   --gl-border-selector-inside: 1px;
   --gl-spacing-dropdown-outer-x: 5px;
   --gl-spacing-dropdown-outer-y: 2px;
   --gl-spacing-dropdown-inner-x: 5px;
+  --gl-typography-caption-size: 11px;
+  --gl-typography-caption-line-height: 15px;
+  --gl-typography-body-style: 500;
+  --gl-typography-caption-style: 500;
   --gl-classic: none;
   --gl-vintage: inline-block;
-  --gl-font: var(--gl-typography-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;
+  --gl-caption-font: var(--gl-typography-caption-style) var(--gl-typography-caption-size)/var(--gl-typography-caption-line-height) var(--gl-typography-family), sans-serif;
+  --gl-font: var(--gl-typography-body-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;
 }
 [data-gluon="vintage-light"] {
   --gl-base: #E0E0D8;
@@ -149,13 +164,18 @@
   --gl-radius-window: 0px;
   --gl-radius-checkbox: 0px;
   --gl-radius-chamfer: true;
-  --gl-brand-glu: #ABABAB;
+  --gl-brand-glu: #C81C1C;
   --gl-border-classic: 0px;
   --gl-border-selector-inside: 1px;
   --gl-spacing-dropdown-outer-x: 5px;
   --gl-spacing-dropdown-outer-y: 2px;
   --gl-spacing-dropdown-inner-x: 5px;
+  --gl-typography-caption-size: 11px;
+  --gl-typography-caption-line-height: 15px;
+  --gl-typography-body-style: 500;
+  --gl-typography-caption-style: 500;
   --gl-classic: none;
   --gl-vintage: inline-block;
-  --gl-font: var(--gl-typography-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;
+  --gl-caption-font: var(--gl-typography-caption-style) var(--gl-typography-caption-size)/var(--gl-typography-caption-line-height) var(--gl-typography-family), sans-serif;
+  --gl-font: var(--gl-typography-body-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;
 }

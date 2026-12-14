@@ -31,11 +31,9 @@ export const panelStyles = css`
     --radius: var(--gl-radius-control);
     --preset: 230px;
     --map: 99px;
-    --columns: 136px 46px 44px 48px 54px 46px 96px 42px 42px 44px 48px 42px 42px 68px;
   }
   .mono {
     --map: 105px;
-    --columns: 152px 44px 42px 49px 56px 44px 94px 40px 40px 40px 49px 40px 40px 68px;
   }
   button,
   input {
@@ -358,8 +356,11 @@ export const panelStyles = css`
   .meter[aria-disabled='true'] .meter-range span {
     opacity: var(--gl-opacity-secondary);
   }
+  .learn {
+    gap: 5px;
+  }
   .learn gl-map-value {
-    width: 48px;
+    width: 50px;
   }
   form {
     display: flex;
@@ -377,7 +378,7 @@ export const panelStyles = css`
     text-align: center !important;
   }
   .rates {
-    right: calc(70px + var(--map));
+    right: 70px;
     top: 45px;
     width: 150px;
     height: 171px;
@@ -429,7 +430,7 @@ export const panelStyles = css`
   }
   .grid {
     display: grid;
-    grid-template-columns: var(--columns);
+    grid-template-columns: 160px repeat(5, 50px) 75px repeat(6, 40px) minmax(0, 1fr);
     align-items: center;
     text-align: center;
     white-space: nowrap;
@@ -439,7 +440,8 @@ export const panelStyles = css`
     padding-left: 10px;
   }
   .global span {
-    opacity: 0.72;
+    opacity: 0.78;
+    font: var(--gl-caption-font);
   }
   .arrows,
   .learn {
@@ -468,8 +470,9 @@ export const panelStyles = css`
     padding: 0 4px;
   }
   .instance gl-meter {
-    width: 54px;
-    justify-self: center;
+    width: 58px;
+    margin-left: 5px;
+    justify-self: start;
   }
   .scrim {
     position: absolute;

@@ -24,6 +24,11 @@ import { panelStyles } from './panel-styles'
 type ValueEvent = CustomEvent<{ value: string }>
 const names = ['CURRENT', '2-Addictive Drums 2', '3-Addictive Drums 2', '4-Addictive Drums 2']
 const fields = Object.keys(columns) as Column[]
+const mapLabels: Partial<Record<Column, string>> = {
+  release: 'Rls',
+  makeup: 'Makeup',
+  filter: 'Filt',
+}
 const storeKey = 'gluon.userPresets.v2'
 
 // Older user presets encoded Full as zero and persisted the Learn toggle.
@@ -292,6 +297,14 @@ export class GlCompressor extends LitElement {
           <gl-icon name="diode"></gl-icon>Vintage mode
         </button>
         <button
+          class="map-launch"
+          data-opens="map"
+          aria-pressed=${this.mapVisible}
+          @click=${() => this.go(this.mapVisible ? 'compressor' : 'map')}
+        >
+          <gl-icon name="link-map"></gl-icon>Gluon map
+        </button>
+        <button
           class="trigger rate accent"
           aria-label="Oversampling"
           data-opens="oversampling"
@@ -299,14 +312,6 @@ export class GlCompressor extends LitElement {
           @click=${() => (rateOpen ? this.close() : this.go('oversampling'))}
         >
           ${this.online}
-        </button>
-        <button
-          class="map-launch"
-          data-opens="map"
-          aria-pressed=${this.mapVisible}
-          @click=${() => this.go(this.mapVisible ? 'compressor' : 'map')}
-        >
-          <gl-icon name="link-map"></gl-icon>Gluon map
         </button>
         <button
           aria-label="Reset parameters"
@@ -734,12 +739,12 @@ export class GlCompressor extends LitElement {
   private map() {
     return html`<div class="map">
       <div class="bar">
-        All instances<span class="count accent">4</span
+        Global control<span class="count accent">4</span
         ><span class="space"></span>${this.closeButton('Gluon Map')}
       </div>
       <div class="global">
         <div class="grid">
-          <span>GLOBAL CONTROL</span>${fields.map(
+          <span aria-hidden="true"></span>${fields.map(
             (key) =>
               html`<div class="arrows">
                 ${[-1, 1].map(
@@ -756,7 +761,8 @@ export class GlCompressor extends LitElement {
           )}
         </div>
         <div class="grid">
-          <span>Name</span>${fields.map((key) => html`<span>${columns[key]}</span>`)}<span
+          <span>Track</span
+          >${fields.map((key) => html`<span>${mapLabels[key] ?? columns[key]}</span>`)}<span
             >In/Out</span
           >
         </div>

@@ -15,7 +15,8 @@ const css = Object.entries(tokens).map(([name, theme], i) => {
   vars.push(
     `  --gl-classic: ${vintage ? 'none' : 'inline-block'};`,
     `  --gl-vintage: ${vintage ? 'inline-block' : 'none'};`,
-    `  --gl-font: var(--gl-typography-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;`,
+    `  --gl-caption-font: var(--gl-typography-caption-style) var(--gl-typography-caption-size)/var(--gl-typography-caption-line-height) var(--gl-typography-family), sans-serif;`,
+    `  --gl-font: var(--gl-typography-body-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;`,
   )
   return `${i ? '' : ':root, '}[data-gluon="${name}"] {\n${vars.join('\n')}\n}`
 })
