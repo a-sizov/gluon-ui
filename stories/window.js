@@ -8,19 +8,21 @@ class PreviewWindow extends HTMLElement {
         :host{display:block;width:100%;min-width:0;color-scheme:dark;--title:#363638;--ink:#ebebed}
         :host([light]){color-scheme:light;--title:#e9e9eb;--ink:#2e2e2e}
         main{margin:auto;box-shadow:0 14px 36px -5px #0005,0 0 0 1px #0005;border-radius:12px;overflow:hidden}
-        header{display:flex;align-items:center;height:32px;background:var(--title);color:var(--ink);font:700 15px/20px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;user-select:none;letter-spacing:-.3px}
+        header{display:flex;align-items:center;height:32px;background:var(--title);color:var(--ink);font:600 12px/16px -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro",system-ui,sans-serif;user-select:none}
         .caption{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;margin-right:8px}
         .lights{display:flex;gap:9px;padding-left:9px;margin-right:17px}
         i{width:14px;height:14px;border-radius:50%;background:#ff7166;box-shadow:inset 0 0 0 .5px #0002}
         i+i{background:#ffbf31}i+i+i{background:#24c63f}
-        button{margin:0 8px 0 auto;cursor:pointer;background:transparent;color:inherit;border:0;border-radius:6px;display:flex;align-items:center;gap:6px;padding:4px 10px;font:600 12px/16px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+        button{margin:0 8px 0 auto;cursor:pointer;background:transparent;color:inherit;border:0;border-radius:6px;display:flex;align-items:center;gap:6px;padding:4px 10px;font:inherit;flex-shrink:0}
         button:hover{background:#8883}
         button:before{content:'';border-block:5px solid transparent;border-left:8px solid}
         :host([playing]) button:before{border:0;width:9px;height:9px;background:currentColor;border-radius:1px}
-        :host([managed]) button{display:none}
         ::slotted(gl-compressor){--gl-radius-window:0px !important;margin:0 auto}
       </style><main><header><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="caption"></span><button type="button">Play</button></header><slot></slot></main>`
-      root.querySelector('button').onclick = () => this.toggleAttribute('playing')
+      root.querySelector('button').onclick = () => {
+        const playing = this.toggleAttribute('playing')
+        this.dispatchEvent(new CustomEvent('playing-change', { detail: { playing } }))
+      }
     }
     this.startHost = () => this.mount()
     if (this.querySelector('gl-compressor')) this.mount()

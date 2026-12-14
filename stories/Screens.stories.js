@@ -16,7 +16,11 @@ export default {
     const [{ theme, playing }, setGlobals] = useGlobals()
     return keyed(
       context.id,
-      html`<gl-preview track=${track} ?managed=${window.parent !== window} ?playing=${playing}>
+      html`<gl-preview
+        track=${track}
+        ?playing=${playing}
+        @playing-change=${(e) => setGlobals(e.detail)}
+      >
         <gl-compressor
           .theme=${theme}
           .screen=${context.parameters.entry}

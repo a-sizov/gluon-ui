@@ -496,6 +496,14 @@ try {
     '0px',
   )
   assert.equal(await canvas.locator('.caption').innerText(), 'Gluon/Addictive Drums 2')
+  const titleStyle = await canvas.locator('.caption').evaluate((el) => {
+    const { fontSize, fontFamily } = getComputedStyle(el)
+    return { fontSize, fontFamily }
+  })
+  assert.equal(titleStyle.fontSize, '12px')
+  assert.match(titleStyle.fontFamily, /SF Pro Text/)
+  const transport = canvas.locator('gl-preview header .caption + button')
+  assert.equal(await transport.innerText(), 'Play')
   const bias = canvas.getByRole('slider', { name: 'Bias' })
   assert.equal(await bias.count(), 0)
   await inside('Vintage mode').click()
@@ -517,8 +525,10 @@ try {
   await rd.press('F2')
   await canvas.getByRole('textbox').fill('10')
   await canvas.getByRole('textbox').press('Enter')
-  await click('Play')
+  await transport.click()
   await canvas.locator('gl-preview[playing]').waitFor()
+  await button('Stop').waitFor()
+  assert.equal(await transport.innerText(), 'Stop')
   const samples = async () =>
     plugin.evaluate(async (el) => {
       const a = []
@@ -578,6 +588,11 @@ try {
       .locator('.instance gl-meter')
       .evaluateAll((nodes) => nodes.every((m) => !m.input && !m.output)),
   )
+  await click('Play')
+  await inside('Stop').click()
+  await button('Play').waitFor()
+  assert.equal(await transport.getAttribute('aria-pressed'), 'false')
+  assert.equal(await plugin.evaluate(() => window.openedAudioContexts), 0)
   console.log(
     'Storybook Play, live metering, silent bypass, isolated Delta, disabled borders, Range cap, Bias and window presentation passed',
   )
