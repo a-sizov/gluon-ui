@@ -161,6 +161,11 @@ export class Session {
       dirty: false,
     })
   }
+  resize(count: number) {
+    const others = count - 1
+    this.others.length = Math.min(this.others.length, others)
+    while (this.others.length < others) this.others.push({ ...initial, ext: false })
+  }
   startGesture() {
     this.lastGesture = ''
   }

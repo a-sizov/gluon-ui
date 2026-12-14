@@ -22,7 +22,7 @@ import { drivePath } from './geometry'
 import { panelStyles } from './panel-styles'
 
 type ValueEvent = CustomEvent<{ value: string }>
-const names = ['CURRENT', '2-Addictive Drums 2', '3-Addictive Drums 2', '4-Addictive Drums 2']
+const trackName = (index: number) => (index ? `${index + 1}-Addictive Drums 2` : 'CURRENT')
 const fields = Object.keys(columns) as Column[]
 const mapLabels: Partial<Record<Column, string>> = {
   release: 'Rls',
@@ -42,6 +42,7 @@ export class GlCompressor extends LitElement {
     screen: { reflect: true },
     theme: { attribute: 'data-gluon', reflect: true },
     scale: { type: Number },
+    instanceCount: { type: Number, attribute: 'instance-count' },
     gainReduction: { type: Number, noAccessor: true },
     levels: { attribute: false, noAccessor: true },
     online: {},
@@ -103,9 +104,10 @@ export class GlCompressor extends LitElement {
     this.meters.forEach((meter, i) => {
       const levels = this.levels[i]
       meter.input = levels?.input ?? 0
-      meter.output = rows[i].bypassed ? meter.input : (levels?.output ?? 0)
+      meter.output = rows[i]?.bypassed ? meter.input : (levels?.output ?? 0)
     })
   }
+  instanceCount = 4
   scale = 1
   online = '4x'
   offline = '8x'
@@ -231,6 +233,19 @@ export class GlCompressor extends LitElement {
         ?.focus({ preventScroll: true }),
     )
   }
+  protected willUpdate(changed: PropertyValues) {
+    if (
+      !changed.has('instanceCount') ||
+      !Number.isSafeInteger(this.instanceCount) ||
+      this.instanceCount < 1
+    )
+      return
+    for (const index of this.measurements.keys()) {
+      if (index >= this.instanceCount) this.cancelLearn(index)
+    }
+    this.session.resize(this.instanceCount)
+  }
+
   protected updated(changed: PropertyValues) {
     this.meters = Array.from(this.renderRoot.querySelectorAll('gl-meter'))
     this.gauge = this.renderRoot.querySelector('gl-gauge')
@@ -580,7 +595,7 @@ export class GlCompressor extends LitElement {
     return html`<gl-button
       compact
       label="L"
-      hint="Learn ${names[index]}"
+      hint="Learn ${trackName(index)}"
       .disabled=${row.bypassed || !row.compression || activeDelta(row) === 'compression'}
       .progress=${this.measurements.get(index)}
       @click=${() => this.toggleLearn(index)}
@@ -699,7 +714,7 @@ export class GlCompressor extends LitElement {
     this.refresh()
   }
   private cell(key: Column, p: Params, i: number) {
-    const label = names[i] + ' ' + columns[key]
+    const label = trackName(i) + ' ' + columns[key]
     if (key === 'bypassed')
       return html`<button
         class="small"
@@ -737,43 +752,48 @@ export class GlCompressor extends LitElement {
     return key === 'makeup' ? html`<div class="learn">${control}${this.learn(i)}</div>` : control
   }
   private map() {
+    const rows = this.session.rows
     return html`<div class="map">
       <div class="bar">
-        Global control<span class="count accent">4</span
+        Global control<span class="count accent">${rows.length}</span
         ><span class="space"></span>${this.closeButton('Gluon Map')}
       </div>
-      <div class="global">
-        <div class="grid">
-          <span aria-hidden="true"></span>${fields.map(
-            (key) =>
-              html`<div class="arrows">
-                ${[-1, 1].map(
-                  (d) =>
-                    html`<button
-                      class="small"
-                      aria-label="${d === 1 ? 'Increase' : 'Decrease'} all ${columns[key]}"
-                      @click=${() => this.adjust(key, d)}
-                    >
-                      <gl-icon name="dropdown"></gl-icon>
-                    </button>`,
-                )}
-              </div>`,
-          )}
+      <div class="map-scroll" tabindex="0" role="region" aria-label="Instance list">
+        <div class="global">
+          <div class="grid">
+            <span aria-hidden="true"></span>${fields.map(
+              (key) =>
+                html`<div class="arrows">
+                  ${[-1, 1].map(
+                    (d) =>
+                      html`<button
+                        class="small"
+                        aria-label="${d === 1 ? 'Increase' : 'Decrease'} all ${columns[key]}"
+                        @click=${() => this.adjust(key, d)}
+                      >
+                        <gl-icon name="dropdown"></gl-icon>
+                      </button>`,
+                  )}
+                </div>`,
+            )}
+          </div>
+          <div class="grid">
+            <span>Track</span
+            >${fields.map((key) => html`<span>${mapLabels[key] ?? columns[key]}</span>`)}<span
+              >In/Out</span
+            >
+          </div>
         </div>
-        <div class="grid">
-          <span>Track</span
-          >${fields.map((key) => html`<span>${mapLabels[key] ?? columns[key]}</span>`)}<span
-            >In/Out</span
-          >
-        </div>
+        ${rows.map(
+          (row, i) =>
+            html`<div class="grid instance">
+              <span class=${i ? 'track-name' : 'track-name accent'} title=${trackName(i)}
+                >${trackName(i)}</span
+              >
+              ${fields.map((key) => this.cell(key, row, i))} <gl-meter></gl-meter>
+            </div>`,
+        )}
       </div>
-      ${this.session.rows.map(
-        (row, i) =>
-          html`<div class="grid instance">
-            <span class=${i ? '' : 'accent'}>${names[i]}</span>
-            ${fields.map((key) => this.cell(key, row, i))} <gl-meter></gl-meter>
-          </div>`,
-      )}
     </div>`
   }
 

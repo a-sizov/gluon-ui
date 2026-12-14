@@ -5,14 +5,6 @@ export default {
   tags: ['autodocs'],
   args: { stereo: 100, mix: 100, volume: 0, bypassed: false, delta: '' },
   argTypes: { delta: { control: 'select', options: ['', 'ext', 'compression', 'clip'] } },
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'The Out power button controls bypass. Turning processing back on restores the previous settings.',
-      },
-    },
-  },
   render: function Render(a) {
     const [, set] = useArgs()
     return html`<gl-out

@@ -400,6 +400,8 @@ export const panelStyles = css`
     line-height: 30px;
   }
   .map {
+    display: flex;
+    flex-direction: column;
     height: 460px;
     overflow: hidden;
     border: var(--edge);
@@ -411,16 +413,32 @@ export const panelStyles = css`
     gap: 10px;
   }
   .map .bar {
+    flex-shrink: 0;
     background: var(--gl-background);
   }
   .count {
     display: block;
-    width: 20px;
+    min-width: 20px;
+    padding-inline: 4px;
     text-align: center;
     background: var(--gl-base);
     border-radius: var(--radius);
   }
+  .map-scroll {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-top: 61px;
+  }
+  .map-scroll:focus-visible {
+    outline: 1px solid var(--gl-accent);
+    outline-offset: -1px;
+  }
   .global {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     height: 61px;
     display: grid;
     gap: 5px;
@@ -430,7 +448,7 @@ export const panelStyles = css`
   }
   .grid {
     display: grid;
-    grid-template-columns: 160px repeat(5, 50px) 75px repeat(6, 40px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) repeat(5, 50px) 75px repeat(6, 40px) 73px;
     align-items: center;
     text-align: center;
     white-space: nowrap;
@@ -438,6 +456,14 @@ export const panelStyles = css`
   .grid > span:first-child {
     text-align: left;
     padding-left: 10px;
+  }
+  .track-name {
+    padding-right: 5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .global .grid:last-child > :last-child {
+    padding-right: 5px;
   }
   .global span {
     opacity: 0.78;
@@ -458,7 +484,7 @@ export const panelStyles = css`
   .instance {
     height: 30px;
   }
-  .instance:nth-child(even) {
+  .instance:nth-child(odd) {
     background: var(--gl-base);
   }
   .instance button {

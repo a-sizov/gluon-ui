@@ -32,13 +32,16 @@ export class Player {
   start() {
     if (this.frame !== undefined) return
     source ??= makeLoop()
-    this.channels = this.plugin.session.rows.map((_, i) => new Channel(i * sampleRate))
+    this.channels = []
     this.next = performance.now()
     this.tick(this.next)
   }
   render() {
-    return this.plugin.session.rows.map((row, i) => {
-      const result = this.channels[i].render(source, row, this.plugin.theme.startsWith('vintage'))
+    const rows = this.plugin.session.rows
+    this.channels.length = rows.length
+    return rows.map((row, i) => {
+      const channel = (this.channels[i] ??= new Channel(i * sampleRate))
+      const result = channel.render(source, row, this.plugin.theme.startsWith('vintage'))
       const job = this.jobs.get(i)
       if (job) {
         job.dry += result.dryEnergy

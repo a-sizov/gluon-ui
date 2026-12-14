@@ -12,7 +12,7 @@ export default {
     controls: { disable: true },
     actions: { disable: true },
   },
-  render: function Render({ track }, context) {
+  render: function Render({ track, instanceCount = 4 }, context) {
     const [{ theme, playing }, setGlobals] = useGlobals()
     return keyed(
       context.id,
@@ -23,6 +23,7 @@ export default {
       >
         <gl-compressor
           .theme=${theme}
+          .instanceCount=${instanceCount}
           .screen=${context.parameters.entry}
           @theme-change=${(e) => setGlobals(e.detail)}
         ></gl-compressor>
@@ -34,4 +35,8 @@ export const Compressor = { parameters: { entry: 'compressor' } }
 export const Presets = { parameters: { entry: 'presets' } }
 export const Oversampling = { parameters: { entry: 'oversampling' } }
 export const GluonMap = { parameters: { entry: 'map' } }
+export const LongInstanceList = {
+  args: { instanceCount: 24 },
+  parameters: { entry: 'map' },
+}
 export const Settings = { parameters: { entry: 'settings' } }

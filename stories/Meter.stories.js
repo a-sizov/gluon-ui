@@ -20,4 +20,4 @@ export default {
     </div>`,
 }
 export const Header = {}
-export const GluonMap = { args: { width: 54, labels: false } }
+export const GluonMap = { args: { width: 58, labels: false } }

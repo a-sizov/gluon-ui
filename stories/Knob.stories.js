@@ -4,14 +4,6 @@ import { useArgs } from 'storybook/preview-api'
 export default {
   title: 'Controls/Knob',
   tags: ['autodocs'],
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Drag vertically. Hold Shift for fine adjustment. Use arrow keys, Home and End. Double-click or press Enter to reset. Bipolar values start at twelve o’clock.',
-      },
-    },
-  },
   args: {
     label: 'Out Vol',
     value: 0,

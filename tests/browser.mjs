@@ -43,13 +43,33 @@ try {
         .getByRole('meter')
         .evaluateAll((nodes) => nodes.map((el) => [el.offsetWidth, el.offsetHeight])),
       [
-        [54, 6],
-        [54, 6],
+        [58, 6],
+        [58, 6],
       ],
     )
     await open('foundations-library--icons', theme)
     assert.equal(await p.locator('gl-icon svg:visible').count(), 20)
   }
+  await open('gluon-screens--long-instance-list', 'vintage-light')
+  const list = p.getByRole('region', { name: 'Instance list' })
+  assert.equal(await list.locator('.instance').count(), 24)
+  assert.equal(await p.locator('.map .count').innerText(), '24')
+  assert.ok(await list.evaluate((el) => el.scrollHeight > el.clientHeight))
+  const header = p.getByText('Track', { exact: true })
+  const before = await header.boundingBox()
+  await list.focus()
+  await list.press('End')
+  await p.waitForFunction(
+    () =>
+      document.querySelector('gl-preview gl-compressor').shadowRoot.querySelector('.map-scroll')
+        .scrollTop > 0,
+  )
+  assert.equal((await header.boundingBox()).y, before.y)
+  const last = p.getByRole('button', { name: '24-Addictive Drums 2 Mix' })
+  await last.scrollIntoViewIfNeeded()
+  await last.press('ArrowDown')
+  assert.equal(await last.innerText(), '99')
+  console.log('Long instance list scrolls with a fixed header and editable rows')
   await open('controls-button--compact')
   const compact = p.getByRole('button', { name: 'Learn', exact: true })
   await compact.click()
