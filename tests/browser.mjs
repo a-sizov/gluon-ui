@@ -50,6 +50,7 @@ try {
     await open('foundations-library--icons', theme)
     assert.equal(await p.locator('gl-icon svg:visible').count(), 20)
   }
+  await p.emulateMedia({ reducedMotion: 'reduce' })
   await open('gluon-screens--long-instance-list', 'vintage-light')
   const list = p.getByRole('region', { name: 'Instance list' })
   assert.equal(await list.locator('.instance').count(), 24)
@@ -81,7 +82,32 @@ try {
   await last.scrollIntoViewIfNeeded()
   await last.press('ArrowDown')
   assert.equal(await last.innerText(), '99')
-  console.log('Long instance list scrolls with a fixed header and editable rows')
+  await p.getByRole('button', { name: 'Settings', exact: true }).click()
+  await p.getByRole('dialog', { name: 'Settings' }).waitFor()
+  const aboveMap = await p.locator('gl-compressor').evaluate((plugin) => {
+    const root = plugin.shadowRoot
+    const header = root.querySelector('.global').getBoundingClientRect()
+    const dialog = root.querySelector('.dialog')
+    const bounds = dialog.getBoundingClientRect()
+    const scrim = root.querySelector('.scrim')
+    const background = root.querySelector('[inert]')
+    if (!background) return false
+    // Include the inert header in hit testing to check the visual stacking order.
+    background.inert = false
+    try {
+      const y = header.top + header.height / 2
+      const center = root.elementFromPoint(bounds.left + bounds.width / 2, y)
+      const outside = root.elementFromPoint(header.left + 20, y)
+      return dialog.contains(center) && outside === scrim
+    } finally {
+      background.inert = true
+    }
+  })
+  assert.ok(aboveMap, 'Settings and its backdrop must cover the sticky map header')
+  await p.getByRole('button', { name: 'Close Settings', exact: true }).click()
+  assert.equal(await list.locator('.instance').count(), 24)
+  await p.emulateMedia({ reducedMotion: null })
+  console.log('Long list scroll, editable rows, and Settings stacking passed')
   await open('controls-button--compact')
   const compact = p.getByRole('button', { name: 'Learn', exact: true })
   await compact.click()

@@ -507,6 +507,11 @@ export const panelStyles = css`
     margin-left: 5px;
     justify-self: start;
   }
+  .scrim,
+  .dialog {
+    /* Keep the modal and backdrop above sticky map headers and popups. */
+    z-index: 2;
+  }
   .scrim {
     position: absolute;
     inset: 0;
