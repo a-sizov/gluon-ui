@@ -33,28 +33,13 @@ export class Player {
     if (this.interval !== undefined) return
     source ??= makeLoop()
     this.channels = this.plugin.session.rows.map((_, i) => new Channel(i * sampleRate))
-    try {
-      this.ctx = new AudioContext()
-      this.volume = this.ctx.createGain()
-      this.volume.gain.value = 0.18
-      this.volume.connect(this.ctx.destination)
-      this.ctx.resume().catch(() => {})
-    } catch {
-      this.ctx = null
-    }
-    this.queue = []
-    this.next = 0
+    this.next = performance.now()
     this.tick()
-    this.interval = setInterval(() => this.tick(), 16)
+    this.interval = setInterval(() => this.tick(), duration * 500)
   }
-  render(audio) {
+  render() {
     return this.plugin.session.rows.map((row, i) => {
-      const result = this.channels[i].render(
-        source,
-        row,
-        this.plugin.theme.startsWith('vintage'),
-        i === 0 ? audio : null,
-      )
+      const result = this.channels[i].render(source, row, this.plugin.theme.startsWith('vintage'))
       const job = this.jobs.get(i)
       if (job) {
         job.dry += result.dryEnergy
@@ -64,38 +49,21 @@ export class Player {
     })
   }
   tick() {
-    const ctx = this.ctx
-    const audible = ctx?.state === 'running'
-    const now = audible ? ctx.currentTime : performance.now() / 1000
-    if (audible !== this.audible || this.next < now - 0.2) {
-      this.next = now
-      this.queue = []
-      this.audible = audible
-    }
-    while (this.next < now + (audible ? 0.105 : duration)) {
-      const buffer = audible ? ctx.createBuffer(1, blockSize, sampleRate) : null
-      const levels = this.render(buffer?.getChannelData(0))
-      if (buffer) {
-        const src = ctx.createBufferSource()
-        src.buffer = buffer
-        src.connect(this.volume)
-        src.start(this.next)
-      }
-      this.queue.push({ time: this.next, levels })
-      this.next += duration
-    }
-    let frame
-    while (this.queue.length && this.queue[0].time <= now) frame = this.queue.shift()
-    if (frame) {
-      this.plugin.levels = frame.levels
-      this.plugin.gainReduction = frame.levels[0].reduction
-    }
+    // The sample clock only drives meters and Learn. No playback device is opened.
+    const now = performance.now()
+    if (now < this.next) return
+    if (now - this.next > 200) this.next = now
+    let levels
+    do {
+      levels = this.render()
+      this.next += duration * 1000
+    } while (this.next <= now)
+    this.plugin.levels = levels
+    this.plugin.gainReduction = levels[0].reduction
   }
   stop() {
     clearInterval(this.interval)
     this.interval = undefined
-    this.ctx?.close().catch(() => {})
-    this.ctx = null
     this.plugin.levels = []
     this.plugin.gainReduction = 0
   }

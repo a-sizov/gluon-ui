@@ -472,6 +472,19 @@ try {
   console.log('Standalone entry, preset persistence and narrow viewport passed')
 
   await p.setViewportSize({ width: 1320, height: 800 })
+  assert.equal(await p.locator('gl-preview').count(), 0)
+  await p.addInitScript(() => {
+    window.openedAudioContexts = 0
+    for (const key of ['AudioContext', 'webkitAudioContext']) {
+      if (window[key])
+        window[key] = class extends window[key] {
+          constructor(...args) {
+            window.openedAudioContexts++
+            super(...args)
+          }
+        }
+    }
+  })
   await p.goto(url + '?path=/story/gluon-screens--compressor')
   const canvas = p.frameLocator('#storybook-preview-iframe')
   const plugin = canvas.locator('gl-compressor')
@@ -482,6 +495,7 @@ try {
     await canvas.locator('.panel').evaluate((el) => getComputedStyle(el).borderTopLeftRadius),
     '0px',
   )
+  assert.equal(await canvas.locator('.caption').innerText(), 'Gluon/Addictive Drums 2')
   const bias = canvas.getByRole('slider', { name: 'Bias' })
   assert.equal(await bias.count(), 0)
   await inside('Vintage mode').click()
@@ -519,13 +533,43 @@ try {
   assert.ok(new Set(live.map((a) => a[0])).size > 1)
   assert.ok(live.some(([input, output, gr]) => input > 0 && output > 0 && gr.toFixed(1) === '10.0'))
   assert.ok(live.every((a) => a[2] <= 10))
+  await inside('Ext in Delta').click()
+  assert.ok((await samples()).every(([input, output]) => input > 0 && output === 0))
+  await inside('Compression Delta').click()
+  assert.ok((await samples()).some(([, output]) => output > 0))
+  assert.equal(await inside('Ext in Delta').getAttribute('aria-pressed'), 'false')
+  await inside('Clip Delta').click()
+  assert.equal(await inside('Compression Delta').getAttribute('aria-pressed'), 'false')
+  await canvas.getByRole('slider', { name: 'Drive' }).press('Home')
+  await p.waitForTimeout(500)
+  assert.ok((await samples()).every(([, output]) => output === 0))
+  await inside('Clip Delta').click()
+  assert.ok((await samples()).every(([, output]) => output > 0))
   await inside('Output enabled').click()
-  assert.ok((await samples()).every(([input, output, gr]) => input > 0 && output === 0 && gr === 0))
+  assert.ok(
+    (await samples()).every(([input, output, gr]) => input > 0 && output === input && gr === 0),
+  )
+  assert.deepEqual(
+    await canvas
+      .locator('.controls > *')
+      .evaluateAll((nodes) => nodes.map((el) => getComputedStyle(el, '::before').opacity)),
+    Array(5).fill('0.33'),
+  )
+  assert.deepEqual(
+    await canvas
+      .locator('.controls gl-selector [role=group]')
+      .evaluateAll((nodes) => nodes.map((el) => getComputedStyle(el).opacity)),
+    Array(3).fill('0.33'),
+  )
+  assert.equal(await plugin.evaluate(() => window.openedAudioContexts), 0)
+  assert.equal(await p.evaluate(() => window.openedAudioContexts), 0)
   await inside('Gluon map').click()
   assert.ok(
     await canvas
       .locator('.instance gl-meter')
-      .evaluateAll((nodes) => nodes[0].output === 0 && nodes[1].output > 0),
+      .evaluateAll(
+        (nodes) => nodes[0].output === nodes[0].input && nodes[0].input > 0 && nodes[1].output > 0,
+      ),
   )
   await click('Stop')
   await canvas.locator('gl-preview[playing]').waitFor({ state: 'detached' })
@@ -535,7 +579,7 @@ try {
       .evaluateAll((nodes) => nodes.every((m) => !m.input && !m.output)),
   )
   console.log(
-    'Storybook Play, live metering, Out mute, Range cap, Bias and window presentation passed',
+    'Storybook Play, live metering, silent bypass, isolated Delta, disabled borders, Range cap, Bias and window presentation passed',
   )
   assert.deepEqual(errors, [])
   console.log('Themes, icons, meter sizing, keyboard, drag, reset, selector and bypass passed')

@@ -3,7 +3,7 @@ import '../src/index.ts'
 import './preview.css'
 export default {
   globalTypes: {
-    playing: { description: 'Play demo audio' },
+    playing: { description: 'Run silent signal simulation' },
     theme: {
       description: 'Gluon appearance',
       toolbar: {

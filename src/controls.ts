@@ -251,6 +251,12 @@ export class GlSelector extends LitElement {
         box-shadow: inset 0 0 0 1px var(--gl-auxiliary);
         border-radius: var(--gl-radius-control);
       }
+      div[aria-disabled='true'] {
+        opacity: var(--gl-opacity-secondary);
+      }
+      div[aria-disabled='true'] button:disabled {
+        opacity: 1;
+      }
       .vertical {
         flex-direction: column;
       }
@@ -273,7 +279,12 @@ export class GlSelector extends LitElement {
     )
   }
   render() {
-    return html`<div role="group" aria-label=${this.label} class=${this.vertical ? 'vertical' : ''}>
+    return html`<div
+      role="group"
+      aria-disabled=${this.disabled}
+      aria-label=${this.label}
+      class=${this.vertical ? 'vertical' : ''}
+    >
       ${this.options.map(
         (option, i) =>
           html`<button

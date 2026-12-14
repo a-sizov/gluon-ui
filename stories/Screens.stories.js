@@ -1,21 +1,22 @@
-import '../example/preview/window.js'
+import './window.js'
 import { html } from 'lit'
 import { useGlobals } from 'storybook/preview-api'
 import { keyed } from 'lit/directives/keyed.js'
 
 export default {
   title: 'Gluon/Screens',
+  args: { track: 'Addictive Drums 2' },
   parameters: {
     layout: 'fullscreen',
     options: { bottomPanelHeight: 0 },
     controls: { disable: true },
     actions: { disable: true },
   },
-  render: function Render(_, context) {
+  render: function Render({ track }, context) {
     const [{ theme, playing }, setGlobals] = useGlobals()
     return keyed(
       context.id,
-      html`<gl-preview ?managed=${window.parent !== window} ?playing=${playing}>
+      html`<gl-preview track=${track} ?managed=${window.parent !== window} ?playing=${playing}>
         <gl-compressor
           .theme=${theme}
           .screen=${context.parameters.entry}

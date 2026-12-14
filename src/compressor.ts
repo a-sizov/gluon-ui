@@ -281,7 +281,7 @@ export class GlCompressor extends LitElement {
     return html`<gl-meter
       ?labels=${!this.mapVisible}
       .input=${levels?.input ?? 0}
-      .output=${row.bypassed ? 0 : (levels?.output ?? 0)}
+      .output=${(row.bypassed ? levels?.input : levels?.output) ?? 0}
     ></gl-meter>`
   }
   private toolbar() {
@@ -434,7 +434,7 @@ export class GlCompressor extends LitElement {
       <button
         class="small delta"
         aria-label="${title} Delta"
-        aria-pressed=${delta}
+        aria-pressed=${delta && !p.bypassed}
         ?disabled=${p.bypassed || !p[key]}
         @click=${() => this.patch({ delta: delta ? '' : key })}
       >
@@ -532,7 +532,7 @@ export class GlCompressor extends LitElement {
     const p = this.params
     const dial = this.knob.bind(this)
     return html`<div class="controls">
-      <section aria-disabled=${p.bypassed}>
+      <section ?data-inactive=${p.bypassed || !p.ext} aria-disabled=${p.bypassed}>
         ${this.section('ext', 'Ext in')}
         <div>
           <span class="type-label">Type</span><br /><gl-selector
@@ -547,7 +547,11 @@ export class GlCompressor extends LitElement {
         </div>
         ${dial('lookahead', 'Lookahead', p.ext, ' ms')} ${dial('freq', 'Freq', p.ext, ' Hz')}
       </section>
-      <section aria-disabled=${p.bypassed} class="compression">
+      <section
+        ?data-inactive=${p.bypassed || !p.compression}
+        aria-disabled=${p.bypassed}
+        class="compression"
+      >
         ${this.section('compression', 'Compression')}
         ${dial('attack', 'Attack', p.compression, ' ms')}
         ${dial('range', 'Range', p.compression, ' db')}
@@ -558,7 +562,7 @@ export class GlCompressor extends LitElement {
           ${dial('makeup', 'Makeup', p.compression && !this.measurements.has(0), ' db')}${this.learn(0)}
         </div>
       </section>
-      <section aria-disabled=${p.bypassed} class="meter">
+      <section ?data-inactive=${p.bypassed} aria-disabled=${p.bypassed} class="meter">
         <div>Meter</div>
         <gl-gauge
           .reduction=${this.reduction}
@@ -579,7 +583,12 @@ export class GlCompressor extends LitElement {
           <div class="readout">${this.reduction.toFixed(1)}<span>db</span></div>
         </div>
       </section>
-      <section aria-disabled=${p.bypassed} class="clip" aria-label="Clip">
+      <section
+        ?data-inactive=${p.bypassed || !p.clip}
+        aria-disabled=${p.bypassed}
+        class="clip"
+        aria-label="Clip"
+      >
         ${this.section('clip', 'Clip')}
         <div>
           <span class="type-label">Type</span><br /><gl-selector
@@ -615,6 +624,7 @@ export class GlCompressor extends LitElement {
         }
       </section>
       <gl-out
+        ?data-inactive=${p.bypassed}
         .baseline=${this.session.current.baseline}
         .mix=${p.mix}
         .volume=${p.volume}

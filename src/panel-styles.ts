@@ -172,8 +172,32 @@ export const panelStyles = css`
     grid-template-columns: 120px 220px 220px 120px 120px;
     background: var(--gl-background);
     border-radius: var(--radius);
-    outline: var(--edge);
-    overflow: hidden;
+  }
+  .controls > * {
+    position: relative;
+  }
+  .controls > *::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0;
+    border: var(--edge);
+    border-left: 0;
+    pointer-events: none;
+  }
+  .controls > :first-child::before {
+    left: -1px;
+    border-left: var(--edge);
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+  .controls > :last-child::before {
+    right: -1px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .controls > [data-inactive]::before {
+    opacity: var(--gl-opacity-secondary);
+  }
+  .controls > :not([data-inactive]):has(+ [data-inactive])::before {
+    border-right-color: color-mix(in srgb, var(--gl-auxiliary) 33%, transparent);
   }
   section {
     display: grid;
@@ -185,7 +209,6 @@ export const panelStyles = css`
     grid-template-rows: 20px repeat(3, 100px);
     grid-template-columns: 100px;
     row-gap: 20px;
-    border-right: var(--edge);
   }
   section gl-selector {
     margin-top: 5px;

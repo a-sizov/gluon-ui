@@ -189,6 +189,7 @@ export class Session {
         const change = increment(row, key, direction)
         if (index === undefined && key === 'ext') change.ext = direction > 0
         if (index === undefined && key === 'bypassed') change.bypassed = direction < 0
+        if (change.ext === false && row.delta === 'ext') change.delta = ''
         this.updateRow(i, change)
       }
     })

@@ -1,5 +1,5 @@
 // A short original drum, bass and electric piano loop, rendered locally.
-export const sampleRate = 32000
+export const sampleRate = 48000
 export const blockSize = 1024
 const dbGain = (db) => 10 ** (db / 20)
 const toDb = (v) => 20 * Math.log10(Math.max(1e-6, v))
@@ -71,8 +71,35 @@ export function makeLoop() {
 }
 
 // Peak detector, dB gain computer and attack/release smoothing for one block.
-// The meters and audible output use the very same samples.
+// A sidechain filter feeds the detector, not the dry program path.
+class Sidechain {
+  z1 = 0
+  z2 = 0
+  configure(type, hz) {
+    if (!hz) {
+      this.z1 = this.z2 = 0
+      return
+    }
+    const w = (2 * Math.PI * hz) / sampleRate
+    const c = Math.cos(w),
+      alpha = Math.sin(w) / Math.SQRT2
+    const a0 = 1 + alpha
+    this.a1 = (-2 * c) / a0
+    this.a2 = (1 - alpha) / a0
+    this.b0 = (type === 'BP' ? alpha : type === 'HP' ? (1 + c) / 2 : (1 - c) / 2) / a0
+    this.b1 = type === 'BP' ? 0 : (type === 'HP' ? -2 : 2) * this.b0
+    this.b2 = type === 'BP' ? -this.b0 : this.b0
+  }
+  filter(x) {
+    const y = this.b0 * x + this.z1
+    this.z1 = this.b1 * x - this.a1 * y + this.z2
+    this.z2 = this.b2 * x - this.a2 * y
+    return y
+  }
+}
+
 export class Channel {
+  sidechain = new Sidechain()
   reduction = 0
   inputPeak = 0
   outputPeak = 0
@@ -80,6 +107,14 @@ export class Channel {
     this.position = offset
   }
   render(source, p, vintage, audio) {
+    const freq = p.ext && !p.bypassed ? p.freq : 0
+    const lead = p.ext ? Math.round(((p.lookahead || 0) * sampleRate) / 1000) : 0
+    this.sidechain.configure(p.filter, freq)
+    const delta = !p.bypassed && p.delta && p[p.delta] ? p.delta : ''
+    // A peak hold from a different tap must not leak into Delta monitoring.
+    const tap = p.bypassed ? 'dry' : delta || 'out'
+    if (this.tap !== tap) this.outputPeak = 0
+    this.tap = tap
     const attack = Math.exp(-1 / (sampleRate * p.attack * 0.001))
     const release = Math.exp(-1 / (sampleRate * p.release))
     const slope = 1 - 1 / p.ratio,
@@ -101,11 +136,13 @@ export class Channel {
       const x = source[this.position++ % source.length]
       peakIn = Math.max(peakIn, Math.abs(x))
       if (p.bypassed) {
-        if (audio) audio[i] = 0
+        if (audio) audio[i] = x
         continue
       }
+      const ahead = lead ? source[(this.position - 1 + lead) % source.length] : x
+      const detector = freq ? this.sidechain.filter(ahead) : ahead
       if (enabled) {
-        const desired = Math.min(limit, Math.max(0, toDb(Math.abs(x)) - p.threshold) * slope)
+        const desired = Math.min(limit, Math.max(0, toDb(Math.abs(detector)) - p.threshold) * slope)
         this.reduction +=
           (desired - this.reduction) * (1 - (desired > this.reduction ? attack : release))
         maxReduction = Math.max(maxReduction, this.reduction)
@@ -114,8 +151,10 @@ export class Channel {
       const wet = x * gain
       dryEnergy += x * x
       blendEnergy += (x + (wet - x) * mix) ** 2
-      let y = enabled ? x + (wet * makeup - x) * mix : x
+      const compressed = enabled ? wet * makeup : x
+      let y = x + (compressed - x) * mix
       if (color) y += color * (Math.tanh(y * 1.6) / 1.4 - y)
+      const clipInput = y
       if (p.clip) {
         if (p.type === 'Soft') y += ((Math.tanh(y * drive) / drive - y) * p.drive) / 100
         else {
@@ -123,12 +162,16 @@ export class Channel {
           y = Math.max(-ceiling, Math.min(ceiling, y))
         }
       }
-      y *= volume
+      // Each tap subtracts that stage's own input, before any downstream gain.
+      if (delta === 'ext') y = detector - x
+      else if (delta === 'compression') y = compressed - x
+      else if (delta === 'clip') y -= clipInput
+      else y *= volume
       peakOut = Math.max(peakOut, Math.abs(y))
       if (audio) audio[i] = y
     }
     this.inputPeak = Math.max(peakIn, this.inputPeak * 0.76)
-    this.outputPeak = p.bypassed ? 0 : Math.max(peakOut, this.outputPeak * 0.76)
+    this.outputPeak = p.bypassed ? this.inputPeak : Math.max(peakOut, this.outputPeak * 0.76)
     return {
       input: level(this.inputPeak),
       output: level(this.outputPeak),
