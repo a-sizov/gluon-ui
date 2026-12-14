@@ -30,6 +30,11 @@
   --gl-radius-checkbox: 5px;
   --gl-radius-chamfer: false;
   --gl-brand-glu: #C81C1C;
+  --gl-border-classic: 1px;
+  --gl-border-selector-inside: 0px;
+  --gl-spacing-dropdown-outer-x: 0px;
+  --gl-spacing-dropdown-outer-y: 0px;
+  --gl-spacing-dropdown-inner-x: 10px;
   --gl-classic: inline-block;
   --gl-vintage: none;
   --gl-font: var(--gl-typography-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;
@@ -65,6 +70,11 @@
   --gl-radius-checkbox: 5px;
   --gl-radius-chamfer: false;
   --gl-brand-glu: #C81C1C;
+  --gl-border-classic: 1px;
+  --gl-border-selector-inside: 0px;
+  --gl-spacing-dropdown-outer-x: 0px;
+  --gl-spacing-dropdown-outer-y: 0px;
+  --gl-spacing-dropdown-inner-x: 10px;
   --gl-classic: inline-block;
   --gl-vintage: none;
   --gl-font: var(--gl-typography-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;
@@ -100,6 +110,11 @@
   --gl-radius-checkbox: 0px;
   --gl-radius-chamfer: true;
   --gl-brand-glu: #4D6080;
+  --gl-border-classic: 0px;
+  --gl-border-selector-inside: 1px;
+  --gl-spacing-dropdown-outer-x: 5px;
+  --gl-spacing-dropdown-outer-y: 2px;
+  --gl-spacing-dropdown-inner-x: 5px;
   --gl-classic: none;
   --gl-vintage: inline-block;
   --gl-font: var(--gl-typography-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;
@@ -135,6 +150,11 @@
   --gl-radius-checkbox: 0px;
   --gl-radius-chamfer: true;
   --gl-brand-glu: #ABABAB;
+  --gl-border-classic: 0px;
+  --gl-border-selector-inside: 1px;
+  --gl-spacing-dropdown-outer-x: 5px;
+  --gl-spacing-dropdown-outer-y: 2px;
+  --gl-spacing-dropdown-inner-x: 5px;
   --gl-classic: none;
   --gl-vintage: inline-block;
   --gl-font: var(--gl-typography-style) var(--gl-typography-body-size)/var(--gl-typography-body-line-height) var(--gl-typography-family), sans-serif;

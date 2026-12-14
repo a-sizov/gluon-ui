@@ -1,4 +1,5 @@
 import { css } from 'lit'
+import { centeredEdge } from './edge'
 
 export const panelStyles = css`
   :host {
@@ -149,6 +150,19 @@ export const panelStyles = css`
     background: var(--gl-background);
     outline: var(--edge);
   }
+  .panel:not(.mono) :is(.preset, .presets button) {
+    position: relative;
+    isolation: isolate;
+  }
+  .panel:not(.mono) :is(.preset:not(:focus-visible), .presets, .rates) {
+    outline: none;
+  }
+  .panel:not(.mono) :is(.preset, .presets, .rates)::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    ${centeredEdge}
+  }
   .preset span,
   .presets button {
     overflow: hidden;
@@ -291,19 +305,32 @@ export const panelStyles = css`
   }
   .presets button {
     display: block;
-    padding: 0 10px;
+    padding: 0 calc(var(--gl-spacing-dropdown-outer-x) + var(--gl-spacing-dropdown-inner-x));
     width: 100%;
     text-align: left;
   }
-  .presets button:hover:enabled,
-  .preset:hover:enabled {
+  .mono .presets button:hover:enabled,
+  .mono .preset:hover:enabled {
     background: var(--gl-auxiliary);
     color: var(--gl-primary);
     background-clip: padding-box;
     box-shadow:
-      inset 0 0 0 2px var(--gl-background),
-      inset 5px 0 var(--gl-background),
-      inset -5px 0 var(--gl-background);
+      inset 0 0 0 var(--gl-spacing-dropdown-outer-y) var(--gl-background),
+      inset var(--gl-spacing-dropdown-outer-x) 0 var(--gl-background),
+      inset calc(-1 * var(--gl-spacing-dropdown-outer-x)) 0 var(--gl-background);
+  }
+  .panel:not(.mono) :is(.presets button, .preset):hover:enabled {
+    background: var(--gl-background);
+    color: var(--gl-primary);
+  }
+  .panel:not(.mono) :is(.presets button, .preset):hover:enabled::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: var(--gl-border-classic);
+    border-radius: calc(var(--gl-radius-control) - var(--gl-border-classic));
+    background: var(--gl-auxiliary);
+    pointer-events: none;
   }
   .user {
     position: relative;

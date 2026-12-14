@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing } from 'lit'
 import { clamp } from './geometry'
+import { centeredEdge } from './edge'
 
 const common = css`
   :host {
@@ -247,9 +248,25 @@ export class GlSelector extends LitElement {
     common,
     css`
       div {
+        position: relative;
         display: flex;
-        box-shadow: inset 0 0 0 1px var(--gl-auxiliary);
+        box-shadow: inset 0 0 0 var(--gl-border-selector-inside) var(--gl-auxiliary);
         border-radius: var(--gl-radius-control);
+      }
+      div::before,
+      div::after {
+        content: '';
+        display: var(--gl-classic);
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+      }
+      div::before {
+        background: var(--gl-background);
+      }
+      div::after {
+        ${centeredEdge}
       }
       div[aria-disabled='true'] {
         opacity: var(--gl-opacity-secondary);
@@ -264,9 +281,26 @@ export class GlSelector extends LitElement {
         min-width: var(--item-width, 60px);
         height: var(--item-height, 20px);
         padding: 0 5px;
+        position: relative;
+        isolation: isolate;
+      }
+      div button::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: var(--gl-border-classic);
+        border-radius: max(0px, var(--gl-radius-control) - var(--gl-border-classic));
+      }
+      div button:hover:enabled {
+        background: transparent;
+      }
+      button:hover:enabled:not([aria-pressed='true'])::before {
+        background: var(--gl-auxiliary);
       }
       button[aria-pressed='true'] {
         color: var(--gl-background);
+      }
+      div button[aria-pressed='true']::before {
         background: var(--gl-primary);
       }
     `,

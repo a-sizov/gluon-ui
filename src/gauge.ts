@@ -102,6 +102,8 @@ export class GlGauge extends LitElement {
       display: inline-block;
       position: relative;
       overflow: clip;
+      border-radius: var(--gl-radius-control);
+      box-shadow: 0 0 0 calc(var(--gl-border-classic) / 2) var(--gl-base);
       width: 180px;
       font: var(--gl-font);
       color: var(--gl-primary);
