@@ -86,6 +86,7 @@ test('Delta isolates each stage and never includes downstream gain or a previous
     return out
   }
   const clipped = { clip: true, type: 'Hard', drive: 100 }
+  const beforeMakeup = process({ makeup: 0 })
   const comp = process({ makeup: 2 })
   const onlyComp = process({
     ...clipped,
@@ -98,10 +99,10 @@ test('Delta isolates each stage and never includes downstream gain or a previous
   const withClip = process({ ...clipped, makeup: 2 })
   const onlyClip = process({ ...clipped, makeup: 2, volume: 8, delta: 'clip' })
   for (let i = 0; i < blockSize; i++) {
-    assert.ok(Math.abs(onlyComp[i] - (comp[i] - constant[i])) < 1e-6)
+    assert.ok(Math.abs(onlyComp[i] - (beforeMakeup[i] - constant[i])) < 1e-6)
     assert.ok(Math.abs(onlyClip[i] - (withClip[i] - comp[i])) < 1e-6)
   }
-  const identity = process({ threshold: 0, delta: 'compression' })
+  const identity = process({ threshold: 0, makeup: 24, delta: 'compression' })
   assert.ok(identity.every((x) => x === 0))
   const channel = new Channel()
   channel.render(constant, settings, false)

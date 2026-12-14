@@ -11,6 +11,7 @@ export class GlGauge extends LitElement {
   private target = 0
   private position = 0
   private follower = 0
+  private driver = 0
   private frame?: number
   private lastTime = 0
   private needle?: SVGSVGElement
@@ -45,16 +46,28 @@ export class GlGauge extends LitElement {
     this.needle!.style.transform = 'rotate(' + (-67.5 + (135 * this.position) / this.range) + 'deg)'
   }
   private move = (now: number) => {
-    // Exact two-pole damping with a 24 ms time constant, independent of display Hz.
-    const dt = Math.max(0, now - this.lastTime) / 24
+    // Three cascaded low-pass stages keep angular acceleration continuous.
+    // Integrate analytically so motion follows elapsed time, not the refresh rate.
+    const dt = clamp(now - this.lastTime, 0, 40) / 26
     this.lastTime = now
     const decay = Math.exp(-dt)
     const target = this.destination
-    const offset = this.follower - target
-    this.position = target + (this.position - target + offset * dt) * decay
-    this.follower = target + offset * decay
-    if (Math.max(Math.abs(this.position - target), Math.abs(this.follower - target)) < 0.001) {
-      this.position = this.follower = target
+    // Limit the driving step on large transients to a fraction of the dial.
+    const travel = this.range * 0.18
+    const drive = this.position + clamp(target - this.position, -travel, travel)
+    const a = this.driver - drive
+    const b = this.follower - drive
+    this.position = drive + (this.position - drive + dt * (b + (dt * a) / 2)) * decay
+    this.follower = drive + (b + dt * a) * decay
+    this.driver = drive + a * decay
+    if (
+      Math.max(
+        Math.abs(this.position - target),
+        Math.abs(this.follower - target),
+        Math.abs(this.driver - target),
+      ) < 0.001
+    ) {
+      this.position = this.follower = this.driver = target
       this.frame = undefined
     } else {
       this.frame = requestAnimationFrame(this.move)
@@ -64,10 +77,11 @@ export class GlGauge extends LitElement {
   protected updated() {
     this.face = this.renderRoot.querySelector('svg')!
     this.needle = this.renderRoot.querySelector<SVGSVGElement>('.needle')!
-    if (this.frame === undefined) this.position = this.follower = this.destination
+    if (this.frame === undefined) this.position = this.follower = this.driver = this.destination
     // A lower Range must cap even a needle already in flight.
     this.position = Math.min(this.position, this.limit)
     this.follower = Math.min(this.follower, this.limit)
+    this.driver = Math.min(this.driver, this.limit)
     this.rotate()
     this.updateLabel()
   }

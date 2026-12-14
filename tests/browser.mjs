@@ -107,6 +107,15 @@ try {
   }
   for (const theme of ['classic-dark', 'classic-light', 'vintage-dark', 'vintage-light']) {
     await open('gluon-screens--compressor', theme)
+    const buttons = await p.locator('.top .buttons').evaluate((group) => {
+      const [mode, rate] = group.children
+      return [
+        group.offsetWidth,
+        mode.offsetWidth,
+        rate.getBoundingClientRect().left - mode.getBoundingClientRect().right,
+      ]
+    })
+    assert.deepEqual(buttons, theme.startsWith('vintage') ? [322, 127, 0] : [304, 115, 0])
     await click('Presets')
     await screen('presets')
     assert.deepEqual(
@@ -287,7 +296,7 @@ try {
     }
     const angles = [angle()]
     el.gainReduction = 4.2
-    const end = performance.now() + 400
+    const end = performance.now() + 550
     do {
       await new Promise(requestAnimationFrame)
       angles.push(angle())
@@ -430,6 +439,51 @@ try {
   console.log(
     'Precision, text editing, hover, limiter, disabled curve, map isolation and gesture undo passed',
   )
+  await open('gluon-screens--compressor')
+  const checkLocks = async (locked) => {
+    for (const name of ['Makeup', 'Mix', 'Stereo', 'Out Vol'])
+      assert.equal(
+        await slider(name).getAttribute('aria-disabled'),
+        String(locked.includes(name)),
+        name,
+      )
+  }
+  await click('Learn CURRENT')
+  await click('Compression Delta')
+  assert.ok(await button('Learn CURRENT').isDisabled())
+  assert.notEqual(await button('Learn CURRENT').getAttribute('aria-busy'), 'true')
+  await checkLocks(['Makeup', 'Mix', 'Out Vol'])
+  await click('Toggle Compression')
+  assert.equal(await button('Compression Delta').getAttribute('aria-pressed'), 'true')
+  assert.ok(await button('Compression Delta').isDisabled())
+  await checkLocks(['Makeup'])
+  await click('Toggle Compression')
+  await checkLocks(['Makeup', 'Mix', 'Out Vol'])
+  await click('Gluon map')
+  for (const key of ['Mix', 'Makeup/Learn']) assert.ok(await button('CURRENT ' + key).isDisabled())
+  await click('Decrease all Mix')
+  await click('Increase all Makeup/Learn')
+  assert.equal(await button('CURRENT Mix').innerText(), '100')
+  assert.equal(await button('CURRENT Makeup/Learn').innerText(), '+3.2')
+  assert.equal(await button('2-Addictive Drums 2 Mix').innerText(), '99')
+  await click('Close Gluon Map')
+  await click('Clip Delta')
+  await checkLocks(['Out Vol'])
+  await click('Toggle Clip')
+  assert.equal(await button('Clip Delta').getAttribute('aria-pressed'), 'true')
+  await checkLocks([])
+  await click('Toggle Clip')
+  await checkLocks(['Out Vol'])
+  await click('Ext in Delta')
+  await checkLocks([])
+  await click('Gluon map')
+  await click('CURRENT Ext')
+  await click('Increase all Ext')
+  await click('Close Gluon Map')
+  assert.equal(await button('Ext in Delta').getAttribute('aria-pressed'), 'true')
+  await click('Ext in Delta')
+  await checkLocks([])
+  console.log('Delta selection, per-stage locks, Learn cancellation and map isolation passed')
   await p.goto(url + 'app/')
   await screen('compressor')
   const learn = button('Learn CURRENT')

@@ -1,4 +1,5 @@
 import { LitElement, html, css } from 'lit'
+import { deltaLocks, type Delta } from './session'
 
 export class GlOut extends LitElement {
   static properties = {
@@ -7,12 +8,14 @@ export class GlOut extends LitElement {
     mix: { type: Number },
     volume: { type: Number },
     bypassed: { type: Boolean },
+    delta: { type: String },
   }
   baseline = { stereo: 100, mix: 100, volume: 0 }
   stereo = 100
   mix = 100
   volume = 0
   bypassed = false
+  delta: Delta = ''
   static styles = css`
     :host {
       display: grid;
@@ -83,7 +86,7 @@ export class GlOut extends LitElement {
           html`<gl-knob
             .label=${['Stereo', 'Mix', 'Out Vol'][i]}
             .value=${this[key]}
-            .disabled=${this.bypassed}
+            .disabled=${this.bypassed || deltaLocks(this.delta, key)}
             .min=${i === 2 ? -12 : 0}
             .max=${i === 2 ? 12 : 100}
             .step=${i === 2 ? 0.1 : 1}

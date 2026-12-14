@@ -3,7 +3,8 @@ import { useArgs } from 'storybook/preview-api'
 export default {
   title: 'Controls/Out',
   tags: ['autodocs'],
-  args: { stereo: 100, mix: 100, volume: 0, bypassed: false },
+  args: { stereo: 100, mix: 100, volume: 0, bypassed: false, delta: '' },
+  argTypes: { delta: { control: 'select', options: ['', 'ext', 'compression', 'clip'] } },
   parameters: {
     docs: {
       description: {
@@ -19,6 +20,7 @@ export default {
       .mix=${a.mix}
       .volume=${a.volume}
       .bypassed=${a.bypassed}
+      .delta=${a.delta}
       @input=${(e) => set(e.detail)}
     ></gl-out>`
   },

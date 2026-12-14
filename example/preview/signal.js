@@ -164,7 +164,7 @@ export class Channel {
       }
       // Each tap subtracts that stage's own input, before any downstream gain.
       if (delta === 'ext') y = detector - x
-      else if (delta === 'compression') y = compressed - x
+      else if (delta === 'compression') y = wet - x
       else if (delta === 'clip') y -= clipInput
       else y *= volume
       peakOut = Math.max(peakOut, Math.abs(y))

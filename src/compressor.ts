@@ -3,6 +3,8 @@ import {
   FULL_RANGE,
   LEARN_DURATION_MS,
   Session,
+  activeDelta,
+  deltaLocks,
   columns,
   factory,
   filters,
@@ -243,7 +245,8 @@ export class GlCompressor extends LitElement {
   private refresh() {
     for (const index of this.measurements.keys()) {
       const row = this.session.rows[index]
-      if (row.bypassed || !row.compression) this.cancelLearn(index)
+      if (row.bypassed || !row.compression || activeDelta(row) === 'compression')
+        this.cancelLearn(index)
     }
     this.requestUpdate()
     this.dispatchEvent(
@@ -280,45 +283,47 @@ export class GlCompressor extends LitElement {
             ></gl-knob>`
           : nothing
       }
-      <button
-        class="vintage"
-        aria-pressed=${this.vintage}
-        @click=${() => this.setTheme((this.vintage ? 'classic' : 'vintage') + '-' + this.theme.split('-')[1])}
-      >
-        <gl-icon name="diode"></gl-icon>Vintage mode
-      </button>
-      <button
-        class="trigger rate accent"
-        aria-label="Oversampling"
-        data-opens="oversampling"
-        aria-expanded=${rateOpen}
-        @click=${() => (rateOpen ? this.close() : this.go('oversampling'))}
-      >
-        ${this.online}
-      </button>
-      <button
-        class="map-launch"
-        data-opens="map"
-        aria-pressed=${this.mapVisible}
-        @click=${() => this.go(this.mapVisible ? 'compressor' : 'map')}
-      >
-        <gl-icon name="link-map"></gl-icon>Gluon map
-      </button>
-      <button
-        aria-label="Reset parameters"
-        title="Reset parameters"
-        @click=${() => this.load('Default Preset')}
-      >
-        <gl-icon name="refresh"></gl-icon>
-      </button>
-      <button
-        data-opens="settings"
-        title="Settings"
-        aria-label="Settings"
-        @click=${() => this.go('settings')}
-      >
-        <gl-icon name="settings"></gl-icon>
-      </button>
+      <div class="buttons" role="group" aria-label="Plugin controls">
+        <button
+          class="vintage"
+          aria-pressed=${this.vintage}
+          @click=${() => this.setTheme((this.vintage ? 'classic' : 'vintage') + '-' + this.theme.split('-')[1])}
+        >
+          <gl-icon name="diode"></gl-icon>Vintage mode
+        </button>
+        <button
+          class="trigger rate accent"
+          aria-label="Oversampling"
+          data-opens="oversampling"
+          aria-expanded=${rateOpen}
+          @click=${() => (rateOpen ? this.close() : this.go('oversampling'))}
+        >
+          ${this.online}
+        </button>
+        <button
+          class="map-launch"
+          data-opens="map"
+          aria-pressed=${this.mapVisible}
+          @click=${() => this.go(this.mapVisible ? 'compressor' : 'map')}
+        >
+          <gl-icon name="link-map"></gl-icon>Gluon map
+        </button>
+        <button
+          aria-label="Reset parameters"
+          title="Reset parameters"
+          @click=${() => this.load('Default Preset')}
+        >
+          <gl-icon name="refresh"></gl-icon>
+        </button>
+        <button
+          data-opens="settings"
+          title="Settings"
+          aria-label="Settings"
+          @click=${() => this.go('settings')}
+        >
+          <gl-icon name="settings"></gl-icon>
+        </button>
+      </div>
     </header>`
   }
   private load(name: string) {
@@ -474,7 +479,7 @@ export class GlCompressor extends LitElement {
         aria-label="Toggle ${title}"
         aria-pressed=${p[key]}
         ?disabled=${p.bypassed}
-        @click=${() => this.patch({ [key]: !p[key], delta: delta ? '' : p.delta })}
+        @click=${() => this.patch({ [key]: !p[key] })}
       >
         <gl-icon name=${p[key] ? 'on' : 'off'}></gl-icon>
       </button>
@@ -482,7 +487,7 @@ export class GlCompressor extends LitElement {
       <button
         class="small delta"
         aria-label="${title} Delta"
-        aria-pressed=${delta && !p.bypassed}
+        aria-pressed=${delta}
         ?disabled=${p.bypassed || !p[key]}
         @click=${() => this.patch({ delta: delta ? '' : key })}
       >
@@ -538,7 +543,7 @@ export class GlCompressor extends LitElement {
   private toggleLearn(index: number) {
     if (this.measurements.has(index)) return this.cancelLearn(index)
     const row = this.session.rows[index]
-    if (row.bypassed || !row.compression) return
+    if (row.bypassed || !row.compression || activeDelta(row) === 'compression') return
     const duration = LEARN_DURATION_MS
     const started = performance.now()
     const timer = window.setTimeout(() => {
@@ -571,7 +576,7 @@ export class GlCompressor extends LitElement {
       compact
       label="L"
       hint="Learn ${names[index]}"
-      .disabled=${row.bypassed || !row.compression}
+      .disabled=${row.bypassed || !row.compression || activeDelta(row) === 'compression'}
       .progress=${this.measurements.get(index)}
       @click=${() => this.toggleLearn(index)}
     ></gl-button>`
@@ -607,7 +612,7 @@ export class GlCompressor extends LitElement {
         ${dial('threshold', 'Threshold', p.compression, ' db')}
         ${dial('release', 'Release', p.compression, ' s')}
         <div class="makeup">
-          ${dial('makeup', 'Makeup', p.compression && !this.measurements.has(0), ' db')}${this.learn(0)}
+          ${dial('makeup', 'Makeup', p.compression && activeDelta(p) !== 'compression' && !this.measurements.has(0), ' db')}${this.learn(0)}
         </div>
       </section>
       <section ?data-inactive=${p.bypassed} aria-disabled=${p.bypassed} class="meter">
@@ -674,6 +679,7 @@ export class GlCompressor extends LitElement {
         .volume=${p.volume}
         .stereo=${p.stereo}
         .bypassed=${p.bypassed}
+        .delta=${activeDelta(p)}
         @input=${(e: CustomEvent) => this.patch(e.detail, 'out')}
       ></gl-out>
     </div>`
@@ -709,7 +715,7 @@ export class GlCompressor extends LitElement {
     const values = key === 'attack' || key === 'release' || key === 'ratio' ? steps[key] : undefined
     const [min, max, step] = values ? [0, values.length - 1, 1] : limits[key as keyof typeof limits]
     const control = html`<gl-map-value
-      .disabled=${p.bypassed || (key === 'makeup' && this.measurements.has(i))}
+      .disabled=${p.bypassed || deltaLocks(activeDelta(p), key) || (key === 'makeup' && this.measurements.has(i))}
       .label=${label}
       .readout=${format(p, key)}
       .value=${p[key]}

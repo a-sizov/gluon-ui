@@ -92,6 +92,7 @@ export const panelStyles = css`
     opacity: var(--gl-opacity-primary);
   }
   .top,
+  .top .buttons,
   .toolbar,
   .tools,
   .support,
@@ -110,7 +111,6 @@ export const panelStyles = css`
   }
   .top .vintage {
     width: 115px;
-    margin-right: 10px;
   }
   .mono .top .vintage {
     width: 127px;

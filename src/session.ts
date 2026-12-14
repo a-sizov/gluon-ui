@@ -8,6 +8,7 @@ export type Screen = (typeof screens)[number]
 // Separate detent after 40.0 dB. Never displayed as a numeric gain.
 export const FULL_RANGE = 40.1
 export const LEARN_DURATION_MS = 10_000
+export type Delta = '' | 'ext' | 'compression' | 'clip'
 export const initial = {
   ext: true,
   bias: 0,
@@ -31,9 +32,20 @@ export const initial = {
   mix: 100,
   volume: 0,
   bypassed: false,
-  delta: '',
+  delta: '' as Delta,
 }
 export type Params = typeof initial
+
+// Keep the selection across power changes, but only monitor a live stage.
+export function activeDelta(p: Params): Delta {
+  return !p.bypassed && p.delta && p[p.delta] ? p.delta : ''
+}
+
+export function deltaLocks(delta: Delta, key: string) {
+  if (delta === 'compression') return key === 'makeup' || key === 'mix' || key === 'volume'
+  return delta === 'clip' && key === 'volume'
+}
+
 export const steps = {
   attack: [0.05, 0.1, 0.3, 1, 3, 10, 20, 30],
   ratio: [1.5, 2, 4, 8, 10, 20],
@@ -184,12 +196,16 @@ export class Session {
   }
   adjust(key: Column, direction: number, index?: number, locked?: ReadonlyMap<number, unknown>) {
     this.rows.forEach((row, i) => {
-      if (locked?.has(i) || (row.bypassed && key !== 'bypassed')) return
+      if (
+        locked?.has(i) ||
+        (row.bypassed && key !== 'bypassed') ||
+        deltaLocks(activeDelta(row), key)
+      )
+        return
       if (index === undefined || i === index) {
         const change = increment(row, key, direction)
         if (index === undefined && key === 'ext') change.ext = direction > 0
         if (index === undefined && key === 'bypassed') change.bypassed = direction < 0
-        if (change.ext === false && row.delta === 'ext') change.delta = ''
         this.updateRow(i, change)
       }
     })
