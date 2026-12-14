@@ -35,8 +35,8 @@ export class GlCompressor extends LitElement {
     screen: { reflect: true },
     theme: { attribute: 'data-gluon', reflect: true },
     scale: { type: Number },
-    gainReduction: { type: Number },
-    levels: { attribute: false },
+    gainReduction: { type: Number, noAccessor: true },
+    levels: { attribute: false, noAccessor: true },
     online: {},
     offline: {},
     automatic: { type: Boolean },
@@ -46,8 +46,59 @@ export class GlCompressor extends LitElement {
   }
   screen: Screen = 'compressor'
   theme = 'classic-dark'
-  gainReduction = 0
-  levels: { input: number; output: number }[] = []
+  // Signal updates only touch visible meters. Rebind them when the panel changes.
+  private currentReduction = 0
+  private currentLevels: { input: number; output: number }[] = []
+  private meters: HTMLElementTagNameMap['gl-meter'][] = []
+  private gauge: HTMLElementTagNameMap['gl-gauge'] | null = null
+  private readout: HTMLElement | null = null
+  private nextReadout = 0
+  private readoutTimer?: number
+
+  get gainReduction() {
+    return this.currentReduction
+  }
+  set gainReduction(value: number) {
+    this.currentReduction = value
+    this.syncReduction(value === 0)
+  }
+  get levels() {
+    return this.currentLevels
+  }
+  set levels(value: { input: number; output: number }[]) {
+    this.currentLevels = value
+    this.syncLevels()
+  }
+  private syncReduction(immediate: boolean) {
+    if (!this.gauge || !this.readout) return
+    this.gauge.reduction = this.reduction
+    // Keep digits readable while the needle follows every sample. Flush the last
+    // value even when an external host stops sending updates mid-stream.
+    const wait = this.nextReadout - performance.now()
+    if (immediate || wait <= 0) this.showReduction()
+    else if (this.readoutTimer === undefined)
+      this.readoutTimer = window.setTimeout(this.showReduction, wait)
+  }
+  private showReduction = () => {
+    this.cancelReadout()
+    if (!this.readout) return
+    const label = this.reduction.toFixed(1)
+    if (this.readout.textContent === label) return
+    this.readout.textContent = label
+    this.nextReadout = this.reduction === 0 ? 0 : performance.now() + 80
+  }
+  private cancelReadout() {
+    if (this.readoutTimer !== undefined) window.clearTimeout(this.readoutTimer)
+    this.readoutTimer = undefined
+  }
+  private syncLevels() {
+    const rows = this.session.rows
+    this.meters.forEach((meter, i) => {
+      const levels = this.levels[i]
+      meter.input = levels?.input ?? 0
+      meter.output = rows[i].bypassed ? meter.input : (levels?.output ?? 0)
+    })
+  }
   scale = 1
   online = '4x'
   offline = '8x'
@@ -91,6 +142,7 @@ export class GlCompressor extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback()
     for (const index of this.measurements.keys()) this.cancelLearn(index)
+    this.cancelReadout()
     this.observer.disconnect()
     document.removeEventListener('keydown', this.escape)
     document.removeEventListener('pointerdown', this.outside, true)
@@ -173,6 +225,11 @@ export class GlCompressor extends LitElement {
     )
   }
   protected updated(changed: PropertyValues) {
+    this.meters = Array.from(this.renderRoot.querySelectorAll('gl-meter'))
+    this.gauge = this.renderRoot.querySelector('gl-gauge')
+    this.readout = this.renderRoot.querySelector('.readout output')
+    this.syncLevels()
+    this.syncReduction(true)
     if (changed.has('screen') && this.screen === 'settings')
       this.renderRoot.querySelector<HTMLElement>('.dialog .close')?.focus({ preventScroll: true })
     if (this.saving) this.renderRoot.querySelector('input')?.focus({ preventScroll: true })
@@ -275,15 +332,6 @@ export class GlCompressor extends LitElement {
     this.go(this.mapVisible ? 'map' : 'compressor')
     this.refresh()
   }
-  private meter(i: number) {
-    const row = this.session.rows[i]
-    const levels = this.levels[i]
-    return html`<gl-meter
-      ?labels=${!this.mapVisible}
-      .input=${levels?.input ?? 0}
-      .output=${(row.bypassed ? levels?.input : levels?.output) ?? 0}
-    ></gl-meter>`
-  }
   private toolbar() {
     const s = this.session
     return html`<div class="toolbar">
@@ -347,7 +395,7 @@ export class GlCompressor extends LitElement {
           }}
         ></gl-button>
       </div>
-      ${this.meter(0)}
+      <gl-meter labels></gl-meter>
     </div>`
   }
   private save(e: SubmitEvent) {
@@ -564,11 +612,7 @@ export class GlCompressor extends LitElement {
       </section>
       <section ?data-inactive=${p.bypassed} aria-disabled=${p.bypassed} class="meter">
         <div>Meter</div>
-        <gl-gauge
-          .reduction=${this.reduction}
-          .range=${p.meter}
-          .compressionRange=${p.range}
-        ></gl-gauge>
+        <gl-gauge .range=${p.meter} .compressionRange=${p.range}></gl-gauge>
         <div class="meter-range">
           <span>Range</span><br /><gl-selector
             .disabled=${p.bypassed}
@@ -580,7 +624,7 @@ export class GlCompressor extends LitElement {
         </div>
         <div>
           Gain reduction
-          <div class="readout">${this.reduction.toFixed(1)}<span>db</span></div>
+          <div class="readout"><output aria-live="off"></output><span>db</span></div>
         </div>
       </section>
       <section
@@ -715,7 +759,7 @@ export class GlCompressor extends LitElement {
         (row, i) =>
           html`<div class="grid instance">
             <span class=${i ? '' : 'accent'}>${names[i]}</span>
-            ${fields.map((key) => this.cell(key, row, i))} ${this.meter(i)}
+            ${fields.map((key) => this.cell(key, row, i))} <gl-meter></gl-meter>
           </div>`,
       )}
     </div>`

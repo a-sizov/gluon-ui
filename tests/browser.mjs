@@ -266,18 +266,53 @@ try {
   await slider('Range').dblclick()
   assert.equal(await p.locator('gl-gauge path[stroke-width="8"]').count(), 0)
   const meterState = async () => [
-    await p.locator('gl-gauge line').evaluate((el) => el.outerHTML),
+    await p.locator('gl-gauge .needle').evaluate((el) => el.style.transform),
     await p.locator('.meter .readout').innerText(),
   ]
   const idle = await meterState()
   await slider('Threshold').press('Home')
   assert.deepEqual(await meterState(), idle)
-  await p.locator('gl-compressor').evaluate((el) => (el.gainReduction = 4.2))
+  // A single host sample should animate over several frames without re-rendering the panel.
+  const motion = await p.locator('gl-compressor').evaluate(async (el) => {
+    const gauge = el.shadowRoot.querySelector('gl-gauge')
+    const needle = gauge.shadowRoot.querySelector('.needle')
+    const angle = () => parseFloat(needle.style.transform.slice(7))
+    let renders = 0
+    for (const component of [el, gauge]) {
+      const render = component.render
+      component.render = function () {
+        renders++
+        return render.call(this)
+      }
+    }
+    const angles = [angle()]
+    el.gainReduction = 4.2
+    const end = performance.now() + 400
+    do {
+      await new Promise(requestAnimationFrame)
+      angles.push(angle())
+    } while (performance.now() < end)
+    delete el.render
+    delete gauge.render
+    return { angles, renders }
+  })
+  assert.equal(motion.renders, 0)
+  assert.ok(new Set(motion.angles).size > 3)
+  assert.ok(motion.angles.every((a, i, all) => !i || a >= all[i - 1]))
+  assert.equal(motion.angles.at(-1), -67.5 + (135 * 4.2) / 12)
   const measured = await meterState()
   assert.notDeepEqual(measured, idle)
   await slider('Threshold').press('End')
   assert.deepEqual(await meterState(), measured)
+  await p.locator('gl-compressor').evaluate((el) => {
+    el.gainReduction = 6.1
+    el.gainReduction = 8.3
+  })
+  await p.locator('.readout').getByText('8.3', { exact: true }).waitFor()
+  await range.press('Home')
+  assert.deepEqual(await meterState(), idle)
   await p.locator('gl-compressor').evaluate((el) => (el.gainReduction = 0))
+  await range.dblclick()
   await slider('Freq').press('End')
   assert.equal(await textValue('Freq'), '20000 Hz')
   await slider('Freq').press('Home')
@@ -317,6 +352,17 @@ try {
   await click('Toggle Clip')
   assert.equal(await curve.locator('path').last().getAttribute('d'), original)
   assert.equal(await curve.evaluate((el) => getComputedStyle(el).opacity), '0.33')
+  const edges = await p.locator('.controls > *').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const edge = getComputedStyle(node, '::before')
+      return [edge.opacity, edge.borderLeftWidth, edge.borderRightWidth]
+    }),
+  )
+  assert.deepEqual(edges.slice(2), [
+    ['1', '0px', '1px'],
+    ['0.33', '0px', '0px'],
+    ['1', '1px', '1px'],
+  ])
   await click('Toggle Clip')
   await click('Lim')
   const limiter = p.locator('.clip')

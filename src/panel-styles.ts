@@ -196,8 +196,13 @@ export const panelStyles = css`
   .controls > [data-inactive]::before {
     opacity: var(--gl-opacity-secondary);
   }
-  .controls > :not([data-inactive]):has(+ [data-inactive])::before {
-    border-right-color: color-mix(in srgb, var(--gl-auxiliary) 33%, transparent);
+  /* The active neighbour owns the shared edge, even when it is on the right. */
+  .controls > [data-inactive]:has(+ :not([data-inactive]))::before {
+    border-right: 0;
+  }
+  .controls > [data-inactive] + :not([data-inactive])::before {
+    left: -1px;
+    border-left: var(--edge);
   }
   section {
     display: grid;
@@ -235,6 +240,8 @@ export const panelStyles = css`
     row-gap: 10px;
   }
   .readout {
+    contain: layout paint;
+    font-variant-numeric: tabular-nums;
     font-weight: var(--gl-typography-readout-style);
     font-size: var(--gl-typography-readout-size);
     line-height: 55px;

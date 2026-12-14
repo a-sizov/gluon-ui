@@ -1,6 +1,6 @@
 import { Channel, makeLoop, blockSize, sampleRate } from './signal.js'
 
-const duration = blockSize / sampleRate
+const blockMs = (1000 * blockSize) / sampleRate
 let source
 // This transport only belongs to the demo host. The exported plugin never
 // opens an audio device or starts its own simulation.
@@ -30,12 +30,11 @@ export class Player {
     )
   }
   start() {
-    if (this.interval !== undefined) return
+    if (this.frame !== undefined) return
     source ??= makeLoop()
     this.channels = this.plugin.session.rows.map((_, i) => new Channel(i * sampleRate))
     this.next = performance.now()
-    this.tick()
-    this.interval = setInterval(() => this.tick(), duration * 500)
+    this.tick(this.next)
   }
   render() {
     return this.plugin.session.rows.map((row, i) => {
@@ -48,22 +47,23 @@ export class Player {
       return result
     })
   }
-  tick() {
+  tick = (now) => {
     // The sample clock only drives meters and Learn. No playback device is opened.
-    const now = performance.now()
+    this.frame = requestAnimationFrame(this.tick)
     if (now < this.next) return
-    if (now - this.next > 200) this.next = now
+    // Drop stale blocks after a hidden tab or long task instead of replaying a backlog.
+    if (now - this.next > 2 * blockMs) this.next = now
     let levels
     do {
       levels = this.render()
-      this.next += duration * 1000
+      this.next += blockMs
     } while (this.next <= now)
     this.plugin.levels = levels
     this.plugin.gainReduction = levels[0].reduction
   }
   stop() {
-    clearInterval(this.interval)
-    this.interval = undefined
+    if (this.frame !== undefined) cancelAnimationFrame(this.frame)
+    this.frame = undefined
     this.plugin.levels = []
     this.plugin.gainReduction = 0
   }

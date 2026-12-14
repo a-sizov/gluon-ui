@@ -342,6 +342,7 @@ export class GlMeter extends LitElement {
       opacity: var(--gl-opacity-secondary);
     }
     .bar {
+      transform-origin: left center;
       position: relative;
       background: var(--gl-accent);
       height: 6px;
@@ -361,7 +362,7 @@ export class GlMeter extends LitElement {
           aria-valuemin="0"
           aria-valuemax="100"
         >
-          <div class="bar" style="width:${v}%"></div>
+          <div class="bar" style="transform:scaleX(${v / 100})"></div>
         </div>
       </div>`
     })
