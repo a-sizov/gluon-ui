@@ -1,7 +1,5 @@
-Готовая сборка Gluon UI Storybook со всеми темами и интерактивными экранами.
+# Gluon UI Storybook
 
-1. Скачайте и распакуйте `gluon-ui-storybook.zip`.
-2. В терминале из распакованной папки запустите `python3 -m http.server 6006 --bind 127.0.0.1`.
-3. Откройте [Storybook](http://127.0.0.1:6006/?path=/story/gluon-screens--gluon-map).
-
-Архив и этот релиз доступны участникам приватного репозитория.
+1. Download and unzip `gluon-ui-storybook.zip`.
+2. Run `python3 -m http.server 6006 --bind 127.0.0.1` from that folder.
+3. Open [Storybook](http://127.0.0.1:6006/). Choose **Gluon → Screens → Long Instance List** to test scrolling.
