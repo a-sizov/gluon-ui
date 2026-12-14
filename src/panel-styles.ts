@@ -253,16 +253,19 @@ export const panelStyles = css`
   }
   .readout {
     contain: layout paint;
+    display: grid;
+    grid-template-rows: var(--gl-typography-readout-size) var(--gl-typography-body-line-height);
+    margin-top: 10px;
+  }
+  .readout output {
     font-variant-numeric: tabular-nums;
     font-weight: var(--gl-typography-readout-style);
     font-size: var(--gl-typography-readout-size);
-    line-height: 55px;
-    margin-top: 10px;
+    line-height: var(--gl-typography-readout-line-height);
   }
   .readout span {
     font: var(--gl-font);
-    opacity: 0.66;
-    margin-left: 4px;
+    opacity: var(--gl-opacity-primary);
   }
   .curve {
     width: 80px;
@@ -428,8 +431,12 @@ export const panelStyles = css`
     min-height: 0;
     flex: 1;
     overflow-y: auto;
+    scrollbar-width: none;
     overscroll-behavior-y: contain;
     scroll-padding-top: 61px;
+  }
+  .map-scroll::-webkit-scrollbar {
+    display: none;
   }
   .map-scroll:focus-visible {
     outline: 1px solid var(--gl-accent);

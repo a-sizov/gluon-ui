@@ -55,6 +55,18 @@ try {
   assert.equal(await list.locator('.instance').count(), 24)
   assert.equal(await p.locator('.map .count').innerText(), '24')
   assert.ok(await list.evaluate((el) => el.scrollHeight > el.clientHeight))
+  assert.equal(await list.evaluate((el) => el.clientWidth), 798)
+  assert.equal(await list.evaluate((el) => getComputedStyle(el).scrollbarWidth), 'none')
+  await list.hover()
+  await p.mouse.wheel(0, 240)
+  await p.waitForFunction(
+    () =>
+      document.querySelector('gl-preview gl-compressor').shadowRoot.querySelector('.map-scroll')
+        .scrollTop > 0,
+  )
+  await list.evaluate((el) => {
+    el.scrollTop = 0
+  })
   const header = p.getByText('Track', { exact: true })
   const before = await header.boundingBox()
   await list.focus()
@@ -298,6 +310,10 @@ try {
     await p.locator('gl-gauge .needle').evaluate((el) => el.style.transform),
     await p.locator('.meter .readout').innerText(),
   ]
+  const output = await p.locator('.meter .readout output').boundingBox()
+  const unit = await p.locator('.meter .readout span').boundingBox()
+  assert.equal(unit.y, output.y + output.height)
+  assert.equal(unit.x + unit.width / 2, output.x + output.width / 2)
   const idle = await meterState()
   await slider('Threshold').press('Home')
   assert.deepEqual(await meterState(), idle)
