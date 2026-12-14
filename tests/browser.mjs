@@ -81,7 +81,7 @@ try {
   const last = p.getByRole('button', { name: '24-Addictive Drums 2 Mix' })
   await last.scrollIntoViewIfNeeded()
   await last.press('ArrowDown')
-  assert.equal(await last.innerText(), '99')
+  assert.equal(await last.innerText(), '99.9')
   await p.getByRole('button', { name: 'Settings', exact: true }).click()
   await p.getByRole('dialog', { name: 'Settings' }).waitFor()
   const aboveMap = await p.locator('gl-compressor').evaluate((plugin) => {
@@ -139,6 +139,24 @@ try {
     if (i > 0) await knob.press('ArrowRight')
     await knob.locator('.readout').getByText(text, { exact: true }).waitFor()
     assert.equal(await knob.getAttribute('aria-valuetext'), text)
+  }
+  await open('controls-knob--continuous', 'vintage-dark')
+  const mixKnob = p.getByRole('slider', { name: 'Mix', exact: true })
+  await mixKnob.press('End')
+  for (const text of ['100.0%', '99.9%', '99.8%']) {
+    await mixKnob.locator('.readout').getByText(text, { exact: true }).waitFor()
+    await mixKnob.press('ArrowLeft')
+  }
+  for (const [from, expected] of [
+    ['99.1', '99.0%'],
+    ['90.0', '89.9%'],
+  ]) {
+    await mixKnob.press('F2')
+    const input = p.getByRole('textbox', { name: 'Mix' })
+    await input.fill(from)
+    await input.press('Enter')
+    await mixKnob.press('ArrowLeft')
+    await mixKnob.locator('.readout').getByText(expected, { exact: true }).waitFor()
   }
   await open('gluon-screens--compressor')
   await p.getByRole('button', { name: 'Vintage mode' }).click()
@@ -218,10 +236,10 @@ try {
     await screen('map')
     await click('Decrease all Mix')
     assert.deepEqual(await p.locator('.instance button[aria-label$=" Mix"]').allInnerTexts(), [
-      '99',
-      '99',
-      '99',
-      '99',
+      '99.9',
+      '99.9',
+      '99.9',
+      '99.9',
     ])
     await button('CURRENT Mix').press('ArrowUp')
     await click('CURRENT Out')
@@ -229,8 +247,8 @@ try {
       assert.ok(await button(name).isDisabled(), name)
     }
     await click('Decrease all Mix')
-    assert.equal(await button('CURRENT Mix').innerText(), '100')
-    assert.equal(await button('2-Addictive Drums 2 Mix').innerText(), '98')
+    assert.equal(await button('CURRENT Mix').innerText(), '100.0')
+    assert.equal(await button('2-Addictive Drums 2 Mix').innerText(), '99.8')
     await click('Settings')
     await screen('settings')
     const dialog = p.getByRole('dialog')
@@ -248,7 +266,7 @@ try {
     await screen('map')
     await click('Close Gluon Map')
     await screen('compressor')
-    assert.equal(await textValue('Mix'), '100%')
+    assert.equal(await textValue('Mix'), '100.0%')
     assert.equal(await textValue('Threshold'), '-18.0 db')
     assert.equal(await button('Output enabled').getAttribute('aria-pressed'), 'false')
     assert.equal(await p.locator('.controls section button:enabled').count(), 0)
@@ -534,9 +552,9 @@ try {
   for (const key of ['Mix', 'Makeup/Learn']) assert.ok(await button('CURRENT ' + key).isDisabled())
   await click('Decrease all Mix')
   await click('Increase all Makeup/Learn')
-  assert.equal(await button('CURRENT Mix').innerText(), '100')
+  assert.equal(await button('CURRENT Mix').innerText(), '100.0')
   assert.equal(await button('CURRENT Makeup/Learn').innerText(), '+3.2')
-  assert.equal(await button('2-Addictive Drums 2 Mix').innerText(), '99')
+  assert.equal(await button('2-Addictive Drums 2 Mix').innerText(), '99.9')
   await click('Close Gluon Map')
   await click('Clip Delta')
   await checkLocks(['Out Vol'])
@@ -679,18 +697,18 @@ try {
   assert.equal(await bias.count(), 0)
   await inside('Vintage mode').click()
   assert.equal(await inside('Vintage mode').getAttribute('aria-pressed'), 'true')
-  assert.equal(await bias.getAttribute('aria-valuetext'), '0%')
+  assert.equal(await bias.getAttribute('aria-valuetext'), '0.0%')
   assert.equal(await bias.evaluate((el) => el.offsetWidth), 69)
   await bias.press('End')
-  assert.equal(await bias.getAttribute('aria-valuetext'), '100%')
+  assert.equal(await bias.getAttribute('aria-valuetext'), '100.0%')
   await bias.dblclick({ position: { x: 50, y: 15 } })
-  assert.equal(await bias.getAttribute('aria-valuetext'), '0%')
+  assert.equal(await bias.getAttribute('aria-valuetext'), '0.0%')
   await bias.dblclick({ position: { x: 10, y: 15 } })
   await canvas.getByRole('textbox').fill('37')
   await canvas.getByRole('textbox').press('Enter')
   await inside('Vintage mode').click()
   await inside('Vintage mode').click()
-  assert.equal(await bias.getAttribute('aria-valuetext'), '37%')
+  assert.equal(await bias.getAttribute('aria-valuetext'), '37.0%')
   await canvas.getByRole('slider', { name: 'Threshold' }).press('Home')
   const rd = canvas.getByRole('slider', { name: 'Range', exact: true })
   await rd.press('F2')

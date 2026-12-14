@@ -68,6 +68,8 @@ export class GlKnob extends LitElement {
       :host([small]) .readout {
         grid-area: 2/1;
         position: static;
+        justify-self: end;
+        white-space: nowrap;
       }
       :host([small]) svg {
         grid-area: 1/2/3/3;
@@ -111,6 +113,7 @@ export class GlKnob extends LitElement {
         pointer-events: none;
       }
       .readout {
+        font-variant-numeric: tabular-nums;
         position: absolute;
         bottom: 0;
         left: 0;

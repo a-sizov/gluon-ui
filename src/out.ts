@@ -1,5 +1,5 @@
 import { LitElement, html, css } from 'lit'
-import { deltaLocks, type Delta } from './session'
+import { deltaLocks, limits, type Delta } from './session'
 
 export class GlOut extends LitElement {
   static properties = {
@@ -89,7 +89,7 @@ export class GlOut extends LitElement {
             .disabled=${this.bypassed || deltaLocks(this.delta, key)}
             .min=${i === 2 ? -12 : 0}
             .max=${i === 2 ? 12 : 100}
-            .step=${i === 2 ? 0.1 : 1}
+            .step=${key === 'volume' ? 0.1 : limits[key][2]}
             .reset=${this.baseline[key]}
             .unit=${i === 2 ? ' dB' : '%'}
             .bipolar=${i === 2}

@@ -295,7 +295,7 @@ export class GlCompressor extends LitElement {
               unit="%"
               min="0"
               max="100"
-              step="1"
+              .step=${limits.bias[2]}
               .value=${this.params.bias}
               .reset=${this.session.current.baseline.bias}
               .disabled=${this.params.bypassed}

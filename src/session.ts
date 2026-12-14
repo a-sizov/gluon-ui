@@ -57,9 +57,9 @@ export const limits = {
   range: [0, FULL_RANGE, 0.1],
   threshold: [-40, 0, 0.1],
   makeup: [0, 24, 0.1],
-  mix: [0, 100, 1],
-  stereo: [0, 100, 1],
-  bias: [0, 100, 1],
+  mix: [0, 100, 0.1],
+  stereo: [0, 100, 0.1],
+  bias: [0, 100, 0.1],
   freq: [0, 20000, 1],
   drive: [0, 100, 0.1],
   limiterRelease: [1, 1001, 1],
@@ -119,6 +119,9 @@ export function format(p: Params, key: Column) {
       return p.ratio + ':1'
     case 'range':
       return p.range === FULL_RANGE ? 'Full' : p.range.toFixed(1)
+    case 'mix':
+    case 'stereo':
+      return p[key].toFixed(1)
     case 'freq':
       if (!p.freq) return 'Off'
       break
